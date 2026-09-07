@@ -47,6 +47,9 @@ VS Code 读取的 `mcfpp.tmLanguage.json` 文件。
 修改源文件后，使用以下命令更新产物。
 
 ```bash
+npm run syntaxes
+
+# 或者如果你高兴的话
 npx js-yaml syntaxes/mcfpp.tmLanguage.yaml > syntaxes/mcfpp.tmLanguage.json
 ```
 

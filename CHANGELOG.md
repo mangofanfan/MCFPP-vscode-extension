@@ -6,6 +6,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [0.3.0]
 
+- Add basic friendly MCFPP guidance on the extension side, integrated with the language server's hover tips
+- Support rendering of function documentation
+
 ---
 
 - 在扩展侧添加 MCFPP 的基础友好引导，与语言服务器的悬浮框提示融合

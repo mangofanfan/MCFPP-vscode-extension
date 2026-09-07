@@ -14,9 +14,26 @@ This extension is already available on the [Visual Studio Marketplace](https://m
 
 * ✅ Basic syntax highlighting based on TextMate
 * ✅ Built-in language server
+* ✅ Brief guides for MCFPP language keywords
+* ❕ Project templates
 * ❕ More intelligent features
 
+---
+1. Basic syntax highlighting
+
+![Basic syntax highlighting](/images/code-highlight.png)
+
+2. Documentation rendering
+
+![Documentation rendering](/images/hover-tip.png)
+
+3. Language keyword guides
+
+![Language keyword guides](/images/inner-keyword-tip.png)
+
 ## Notes
+
+The extension ships an 80 MB MCFPP language server, which results in a large package size. There is currently no workaround for this — sorry for the inconvenience.
 
 After cloning this project, install the dependencies and press F5 to launch the VS Code debug host.
 
@@ -27,6 +44,9 @@ This project uses `mcfpp.tmLanguage.yaml` as the source file for writing TextMat
 After modifying the source file, use the following command to update the output.
 
 ```bash
+npm run syntaxes
+
+# Or, if you prefer
 npx js-yaml syntaxes/mcfpp.tmLanguage.yaml > syntaxes/mcfpp.tmLanguage.json
 ```
 
