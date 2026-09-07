@@ -61,7 +61,8 @@
       "beforeText": "^\\s*#{.*$",
       "afterText": "^\\s*}#$",
       "action": {
-        "indent": "indentOutdent"
+        "indent": "indentOutdent",
+        "appendText": "# "
       }
     },
     {
