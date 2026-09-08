@@ -6,12 +6,15 @@ import {
   stopLanguageServer,
 } from "./language-server";
 import path from "path";
+import { createSimpleDatepackTemplate } from "./datapack-templates/simpleDatapackTemplate";
+import { McfppTaskProvider } from "./task/taskProvider";
 
 // 扩展激活时
 export function activate(context: vscode.ExtensionContext) {
   console.info("MCFPP extension loaded. Ciallo ~(∠·ω< )⌒★");
 
   // 注册命令
+  /* 测试 Java，此 Java 用于启动语言服务器和编译器 */
   vscode.commands.registerCommand("mcfpp.command.testJavaExecutable", () => {
     const javaPath = getJavaPath();
     if (javaPath) {
@@ -22,6 +25,13 @@ export function activate(context: vscode.ExtensionContext) {
       }
     }
   });
+  /* 创建简单数据包模板 */
+  vscode.commands.registerCommand(
+    "mcfpp.command.createSimpleDatepackTemplate",
+    () => {
+      createSimpleDatepackTemplate(context);
+    },
+  );
 
   // 启动语言服务器
   const javaPath = getJavaPath();
@@ -35,6 +45,11 @@ export function activate(context: vscode.ExtensionContext) {
       );
     }
   }
+
+  // 注册构建 Task
+  context.subscriptions.push(
+    vscode.tasks.registerTaskProvider("mcfpp", new McfppTaskProvider()),
+  );
 }
 
 // 扩展停用时

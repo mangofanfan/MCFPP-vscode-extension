@@ -47,8 +47,13 @@
     "commands": [
       {
         "command": "mcfpp.command.testJavaExecutable",
-        "title": "测试在 MCFPP 中设置的 Java 可执行文件",
+        "title": "MCFPP：测试在设置的 Java 可执行文件",
         "shortTitle": "MCFPP：测试 Java"
+      },
+      {
+        "command": "mcfpp.command.createSimpleDatepackTemplate",
+        "title": "MCFPP：创建简单 MCFPP 数据包模板（不使用 Gradle）",
+        "shortTitle": "MCFPP：创建简单数据包模板"
       }
     ],
     "configuration": {
@@ -57,10 +62,45 @@
         "mcfpp.java.executablePath": {
           "type": "string",
           "default": null,
-          "markdownDescription": "Java 可执行文件的路径，用于启动 **MCFPP语言服务器**。需要为 Java 21 及以上。"
+          "markdownDescription": "Java 可执行文件的路径，用于启动 **MCFPP语言服务器** 和 **MCFPP编译器**。需要为 Java 21 及以上。"
+        },
+        "mcfpp.compiler.path": {
+          "type": "string",
+          "default": null,
+          "markdownDescription": "MCFPP 编译器路径。"
         }
       }
-    }
+    },
+    "problemMatchers": [
+      {
+        "name": "mcfpp",
+        "owner": "mcfpp",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": [
+          {
+          "regexp": "",
+          "file": 2, "severity": 1
+        },
+        {
+          "regexp": "^(.+)$",
+          "message": 1
+        },
+        {
+          "regexp": "^(\\d).*$",
+          "line": 1
+        }
+      ]
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "mcfpp",
+        "required": ["target"],
+        "properties": {
+          "target": { "type": "string", "description": "编译目标：datapack.json 或其他合法的 MCFPP 项目配置文件（json）" }
+        }
+      }
+    ]
   },
   "devDependencies": {
     "@types/node": "^26.4.0",
