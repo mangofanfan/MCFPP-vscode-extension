@@ -4,6 +4,22 @@ All notable changes to the "mcfpp" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.4.0]
+
+- Support creating a simple MCFPP datapack project template
+  - The template includes basic files and directories such as README.md, .gitignore, and .vscode
+  - Support automatically downloading the MCFPP compiler from GitHub Releases
+    - Warning: Currently, the compiler downloaded from GitHub Releases may be incompatible with the latest language specification. So although the extension has implemented this feature, you still need to build the compiler yourself and use it.
+    - Please see [this documentation page for more information](https://mango.js.cn/mcfpp/issues#github-releases-中的最新-mcfpp-编译器版本过低) (Chinese).
+
+---
+
+- 支持创建简单 MCFPP 数据包项目模板
+  - 模板包含 README.md .gitignore .vscode 等基础文件、目录
+  - 支持从 GitHub Releases 自动下载 MCFPP 编译器
+    - 警告：当前，从 GitHub Releases 下载的编译器可能与最新的语言规范存在不兼容，因此虽然扩展已经实现此功能，你仍需要自行构建编译器并使用。
+    - 请参见 [此页文档了解更多信息](https://mango.js.cn/mcfpp/issues#github-releases-中的最新-mcfpp-编译器版本过低)（中文）。
+
 ## [0.3.0]
 
 - Add basic friendly MCFPP guidance on the extension side, integrated with the language server's hover tips

@@ -10,12 +10,16 @@ Like MCFPP itself, this extension is also in an early stage of development. We a
 
 This extension is already available on the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MangoFanFanw.mcfpp).
 
+The extension documentation is available [here](https://mango.js.cn/mcfpp/vscode-extension/start) (Chinese).
+
 ## Features
 
 * ✅ Basic syntax highlighting based on TextMate
 * ✅ Built-in language server
 * ✅ Brief guides for MCFPP language keywords
 * ❕ Project templates
+  * ✅ Simple project template based on command-line compilation
+  * ❕ Complex project template based on Gradle
 * ❕ More intelligent features
 
 ---

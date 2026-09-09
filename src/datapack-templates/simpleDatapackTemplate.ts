@@ -71,11 +71,13 @@ async function getInputSavesPath(): Promise<string> {
  *
  * 会从 GitHub API 获取 MCFPP 版本列表，并由用户选择。扩展会在随后将 MCFPP 编译器下载到 .mcfpp 目录下。
  *
+ * 这一步用户可以不选择，这样的话就会返回两个 undefined，表示不下载和锁定 MCFPP 编译器版本。
+ *
  * @returns mcfppCompilerUrl 和 mcfppCompilerTagName
  */
 async function getInputMcfppCompilerVersion(): Promise<{
-  mcfppCompilerUrl: string;
-  mcfppCompilerTagName: string;
+  mcfppCompilerUrl: string | undefined;
+  mcfppCompilerTagName: string | undefined;
 }> {
   // 从 GitHub API 获取 MCFPP 编译器版本列表
   const releases = (await fetch(
@@ -90,16 +92,15 @@ async function getInputMcfppCompilerVersion(): Promise<{
     {
       canPickMany: false,
       prompt:
-        "选择一个 MCFPP 编译器版本。编译器将从 Github 下载并置于项目目录下。",
-      placeHolder: "25m08a",
-      title: "MCFPP 版本",
+        "选择一个 MCFPP 编译器版本，编译器将自动下载。或留空以跳过编译器下载。",
+      placeHolder: "在列表中选择",
+      title: "MCFPP 编译器版本",
     },
   );
 
-  // 如果 inputTag 为 undefined
+  // 如果 inputName 为 undefined
   if (!inputName) {
-    vscode.window.showInformationMessage("创建中断，未执行任何操作。");
-    throw new Error("MCFPP: Stop creating template");
+    return { mcfppCompilerTagName: undefined, mcfppCompilerUrl: undefined };
   }
 
   const results = releases.filter((release) => release.name === inputName);
@@ -134,14 +135,14 @@ async function getInputMcfppCompilerVersion(): Promise<{
  *
  * @param datapacksDir 数据包目录，应为刚才用户输入的存档路径下的 datapacks 目录。
  * @param targetName 将要创建的数据包名称。
- * @param mcfppCompilerUrl MCFPP 编译器下载地址。
- * @param mcfppCompilerTagName MCFPP 编译器版本的标签名。
+ * @param mcfppCompilerUrl MCFPP 编译器下载地址。可以为空，为空时则不下载编译器。
+ * @param mcfppCompilerTagName MCFPP 编译器版本的标签名。可以为空，为空时则不写入 .mcfpp-version。
  */
 async function createTemplate(
   datapacksDir: string,
   targetName: string,
-  mcfppCompilerUrl: string,
-  mcfppCompilerTagName: string,
+  mcfppCompilerUrl: string | undefined,
+  mcfppCompilerTagName: string | undefined,
   context: vscode.ExtensionContext,
 ) {
   // 获取当前工作区目录
@@ -166,10 +167,12 @@ async function createTemplate(
     datapackJson(datapacksDir),
   );
   // 创建 MCFPP 编译器版本锁定文件，暂定名为 .mcfpp-version
-  await fs.writeFile(
-    path.join(workspacePath, ".mcfpp-version"),
-    mcfppCompilerTagName,
-  );
+  if (mcfppCompilerTagName) {
+    await fs.writeFile(
+      path.join(workspacePath, ".mcfpp-version"),
+      mcfppCompilerTagName,
+    );
+  }
   // 创建 src/example.mcfpp
   await fs.writeFile(
     path.join(workspacePath, "src", "example.mcfpp"),
@@ -197,11 +200,17 @@ async function createTemplate(
   );
 
   // 下载编译器
-  await downloadFile(
-    mcfppCompilerUrl,
-    "mcfpp.jar",
-    path.join(workspacePath, ".mcfpp"),
-  );
+  if (mcfppCompilerUrl) {
+    await downloadFile(
+      mcfppCompilerUrl,
+      "mcfpp.jar",
+      path.join(workspacePath, ".mcfpp"),
+    );
+  } else {
+    vscode.window.showWarningMessage(
+      "未下载 MCFPP 编译器。在你自行设置 MCFPP 编译器之前，构建任务将始终失败。",
+    );
+  }
 }
 
 export async function createSimpleDatepackTemplate(

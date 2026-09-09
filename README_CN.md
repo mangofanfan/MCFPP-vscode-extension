@@ -12,12 +12,16 @@
 已经可以在 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MangoFanFanw.mcfpp)
 获取此扩展。
 
+扩展文档位于 [这里](https://mango.js.cn/mcfpp/vscode-extension/start) （中文）。
+
 ## 功能
 
 * ✅ 基于 TextMate 的基础语法高亮
 * ✅ 内嵌语言服务器
 * ✅ MCFPP 语言关键字的简短指南
 * ❕ 项目模板
+  * ✅ 基于命令行编译的简单项目模板
+  * ❕ 基于 Gradle 的复杂项目模板
 * ❕ 更多智能功能
 
 ---
