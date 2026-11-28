@@ -1,14 +1,14 @@
 {
   "name": "mcfpp",
   "displayName": "MCFPP",
-  "description": "MCFPP language support for VS Code",
-  "version": "0.4.0",
+  "description": "MCFPP editing, project builds, tests and debugging for Minecraft datapacks.",
+  "version": "0.5.0",
   "publisher": "MangoFanFanW",
   "icon": "images/MCFPP-icon.png",
   "main": "./out/extension.js",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mangofanfan/MCFPP-vscode-extension"
+    "url": "https://github.com/Alumopper/MCFPP-vscode-extension"
   },
   "license": "MIT",
   "keywords": [
@@ -35,25 +35,155 @@
           ".mcfpp"
         ],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "mcfunction",
+        "aliases": [
+          "Minecraft Function"
+        ],
+        "extensions": [
+          ".mcfunction"
+        ],
+        "configuration": "./mcfunction-configuration.json"
       }
     ],
     "grammars": [
       {
         "language": "mcfpp",
         "scopeName": "source.mcfpp",
-        "path": "./syntaxes/mcfpp.tmLanguage.json"
+        "path": "./syntaxes/mcfpp.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.line.mcfunction": "mcfunction"
+        }
+      },
+      {
+        "language": "mcfunction",
+        "scopeName": "source.mcfunction",
+        "path": "./syntaxes/mcfunction.tmLanguage.json"
       }
     ],
     "commands": [
       {
         "command": "mcfpp.command.testJavaExecutable",
-        "title": "MCFPP：测试在设置的 Java 可执行文件",
-        "shortTitle": "MCFPP：测试 Java"
+        "title": "%mcfpp.command.testJavaExecutable.title%",
+        "category": "MCFPP"
       },
       {
         "command": "mcfpp.command.createSimpleDatepackTemplate",
-        "title": "MCFPP：创建简单 MCFPP 数据包模板（不使用 Gradle）",
-        "shortTitle": "MCFPP：创建简单数据包模板"
+        "title": "%mcfpp.command.createSimpleDatepackTemplate.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.create",
+        "title": "%mcfpp.project.create.title%",
+        "category": "MCFPP",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "mcfpp.project.createMni",
+        "title": "%mcfpp.project.createMni.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.build",
+        "title": "%mcfpp.project.build.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.test",
+        "title": "%mcfpp.project.test.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.install",
+        "title": "%mcfpp.project.install.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.update",
+        "title": "%mcfpp.project.update.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.clean",
+        "title": "%mcfpp.project.clean.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.dumpIr",
+        "title": "%mcfpp.project.dumpIr.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.lint",
+        "title": "%mcfpp.project.lint.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.formatCheck",
+        "title": "%mcfpp.project.formatCheck.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.sync",
+        "title": "%mcfpp.project.sync.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.add",
+        "title": "%mcfpp.project.add.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.remove",
+        "title": "%mcfpp.project.remove.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.revealDatapack",
+        "title": "%mcfpp.project.revealDatapack.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.revealResourcepack",
+        "title": "%mcfpp.project.revealResourcepack.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.refresh",
+        "title": "%mcfpp.project.refresh.title%",
+        "category": "MCFPP",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "mcfpp.debugFunction",
+        "title": "%mcfpp.debugFunction.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.runFunction",
+        "title": "%mcfpp.runFunction.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.renderFunction",
+        "title": "%mcfpp.renderFunction.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.debugTest",
+        "title": "%mcfpp.debugTest.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.renderTest",
+        "title": "%mcfpp.renderTest.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.configureDeployment",
+        "title": "%mcfpp.project.configureDeployment.title%",
+        "category": "MCFPP"
       }
     ],
     "configuration": {
@@ -61,64 +191,367 @@
       "properties": {
         "mcfpp.java.executablePath": {
           "type": "string",
-          "default": null,
-          "markdownDescription": "Java 可执行文件的路径，用于启动 **MCFPP语言服务器** 和 **MCFPP编译器**。需要为 Java 21 及以上。"
+          "default": "",
+          "description": "Java 25 or newer executable used by the MCFPP toolchain.",
+          "scope": "resource"
         },
         "mcfpp.compiler.path": {
           "type": "string",
-          "default": null,
-          "markdownDescription": "MCFPP 编译器路径。"
+          "default": "",
+          "scope": "resource",
+          "description": "Override the bundled MCFPP CLI with a JAR or executable."
+        },
+        "mcfpp.sandbox.path": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Override the bundled Datapack Sandbox JAR."
+        },
+        "mcfpp.lint.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show MCFPP Linter diagnostics and safe fixes."
+        },
+        "mcfpp.deploy.directory": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Copy a successfully built data pack to this Minecraft datapacks folder. Relative paths resolve from the project."
+        },
+        "mcfpp.render.minecraftAssets": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Minecraft client JAR or assets folder for render previews."
+        },
+        "mcfpp.render.resourcePacks": {
+          "type": "array",
+          "default": [],
+          "scope": "resource",
+          "description": "Additional resource pack paths for render previews.",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
     "problemMatchers": [
       {
-        "name": "mcfpp",
-        "owner": "mcfpp",
-        "fileLocation": ["relative", "${workspaceFolder}"],
-        "pattern": [
-          {
-          "regexp": "",
-          "file": 2, "severity": 1
-        },
-        {
-          "regexp": "^(.+)$",
-          "message": 1
-        },
-        {
-          "regexp": "^(\\d).*$",
-          "line": 1
+        "name": "mcfpp-check",
+        "owner": "mcfpp-check",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning): (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
         }
-      ]
       }
     ],
     "taskDefinitions": [
       {
         "type": "mcfpp",
-        "required": ["target"],
+        "required": [
+          "command"
+        ],
         "properties": {
-          "target": { "type": "string", "description": "编译目标：datapack.json 或其他合法的 MCFPP 项目配置文件（json）" }
+          "command": {
+            "type": "string",
+            "enum": [
+              "build",
+              "test",
+              "install",
+              "update",
+              "clean",
+              "dumpIr",
+              "lint",
+              "formatCheck",
+              "sync"
+            ]
+          },
+          "project": {
+            "type": "string",
+            "description": "Project folder relative to the workspace folder."
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
+      }
+    ],
+    "configurationDefaults": {
+      "[mcfpp]": {
+        "editor.semanticHighlighting.enabled": true,
+        "editor.formatOnSave": true
+      },
+      "files.associations": {
+        "pack.mcmeta": "json"
+      }
+    },
+    "semanticTokenTypes": [
+      {
+        "id": "mniFunction",
+        "superType": "function",
+        "description": "MCFPP native MNI function"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "mcfpp",
+        "scopes": {
+          "namespace": [
+            "entity.name.namespace.mcfpp"
+          ],
+          "class": [
+            "entity.name.type.class.mcfpp"
+          ],
+          "interface": [
+            "entity.name.type.interface.mcfpp"
+          ],
+          "enum": [
+            "entity.name.type.enum.mcfpp"
+          ],
+          "function": [
+            "entity.name.function.mcfpp"
+          ],
+          "method": [
+            "entity.name.function.member.mcfpp"
+          ],
+          "macro": [
+            "entity.name.function.preprocessor.mcfpp"
+          ],
+          "mniFunction": [
+            "support.function.mni.mcfpp"
+          ],
+          "property": [
+            "variable.other.property.mcfpp"
+          ],
+          "variable": [
+            "variable.other.readwrite.mcfpp"
+          ],
+          "parameter": [
+            "variable.parameter.mcfpp"
+          ]
+        }
+      }
+    ],
+    "jsonValidation": [
+      {
+        "url": "./schemas/minecraft/pack.schema.json",
+        "fileMatch": "pack.mcmeta"
+      },
+      {
+        "url": "./schemas/minecraft/tag.schema.json",
+        "fileMatch": [
+          "**/data/*/tags/**/*.json"
+        ]
+      },
+      {
+        "url": "./schemas/minecraft/advancement.schema.json",
+        "fileMatch": [
+          "**/data/*/advancement/**/*.json",
+          "**/data/*/advancements/**/*.json"
+        ]
+      },
+      {
+        "url": "./schemas/minecraft/recipe.schema.json",
+        "fileMatch": [
+          "**/data/*/recipe/**/*.json",
+          "**/data/*/recipes/**/*.json"
+        ]
+      },
+      {
+        "url": "./schemas/minecraft/predicate.schema.json",
+        "fileMatch": [
+          "**/data/*/predicate/**/*.json",
+          "**/data/*/predicates/**/*.json"
+        ]
+      },
+      {
+        "url": "./schemas/minecraft/loot-table.schema.json",
+        "fileMatch": [
+          "**/data/*/loot_table/**/*.json",
+          "**/data/*/loot_tables/**/*.json"
+        ]
+      },
+      {
+        "url": "./schemas/minecraft/item-modifier.schema.json",
+        "fileMatch": [
+          "**/data/*/item_modifier/**/*.json",
+          "**/data/*/item_modifiers/**/*.json"
+        ]
+      },
+      {
+        "url": "./schemas/minecraft/registry.schema.json",
+        "fileMatch": [
+          "**/data/*/*/**/*.json",
+          "!**/data/*/tags/**/*.json",
+          "!**/data/*/advancement/**/*.json",
+          "!**/data/*/advancements/**/*.json",
+          "!**/data/*/recipe/**/*.json",
+          "!**/data/*/recipes/**/*.json",
+          "!**/data/*/predicate/**/*.json",
+          "!**/data/*/predicates/**/*.json",
+          "!**/data/*/loot_table/**/*.json",
+          "!**/data/*/loot_tables/**/*.json",
+          "!**/data/*/item_modifier/**/*.json",
+          "!**/data/*/item_modifiers/**/*.json"
+        ]
+      },
+      {
+        "url": "./schemas/minecraft/model.schema.json",
+        "fileMatch": "**/assets/*/models/**/*.json"
+      },
+      {
+        "url": "./schemas/minecraft/item-model.schema.json",
+        "fileMatch": "**/assets/*/items/**/*.json"
+      },
+      {
+        "url": "./schemas/minecraft/blockstate.schema.json",
+        "fileMatch": "**/assets/*/blockstates/**/*.json"
+      },
+      {
+        "url": "./schemas/minecraft/font.schema.json",
+        "fileMatch": "**/assets/*/font/**/*.json"
+      },
+      {
+        "url": "./schemas/minecraft/sounds.schema.json",
+        "fileMatch": "**/assets/*/sounds.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "mcfpp",
+        "path": "./snippets/mcfpp.json"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "mcfpp.projects",
+          "name": "MCFPP Projects"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "mcfpp.project.refresh",
+          "when": "view == mcfpp.projects",
+          "group": "navigation"
+        },
+        {
+          "command": "mcfpp.project.create",
+          "when": "view == mcfpp.projects",
+          "group": "navigation"
+        }
+      ]
+    },
+    "breakpoints": [
+      {
+        "language": "mcfpp"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "mcfpp",
+        "label": "MCFPP",
+        "languages": [
+          "mcfpp"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "projectPath": {
+                "type": "string",
+                "description": "Project containing mcfpp.toml"
+              },
+              "function": {
+                "type": "string"
+              },
+              "test": {
+                "type": "string"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false
+              },
+              "offline": {
+                "type": "boolean"
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "optimizationLevel": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1,
+                  2
+                ]
+              },
+              "dsbJar": {
+                "type": "string"
+              },
+              "dsbJava": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "mcfpp",
+            "request": "launch",
+            "name": "Debug MCFPP function",
+            "projectPath": "${workspaceFolder}"
+          }
+        ]
       }
     ]
   },
   "devDependencies": {
     "@types/node": "^26.4.0",
     "@types/vscode": "^1.120.0",
-    "js-yaml": "^5.4.1",
     "typescript": "^7.0.2"
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "syntaxes": "npx js-yaml syntaxes/mcfpp.tmLanguage.yaml > syntaxes/mcfpp.tmLanguage.json",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./"
+    "vscode:prepublish": "node server/toolchain.mjs --verify && npm run compile",
+    "compile": "tsc -p ./ && node src/resources/build.mjs",
+    "watch": "tsc -watch -p ./",
+    "sync-tools": "node scripts/sync-tools.mjs",
+    "test:host": "node test/run.cjs"
   },
   "galleryBanner": {
     "color": "#1e1e1e",
     "theme": "dark"
   },
   "dependencies": {
+    "prettier": "^3.6.2",
+    "smol-toml": "^1.9.1",
     "vscode-languageclient": "^10.1.1"
+  },
+  "activationEvents": [
+    "onLanguage:mcfpp",
+    "onLanguage:mcfunction",
+    "workspaceContains:**/mcfpp.toml",
+    "onView:mcfpp.projects",
+    "onTaskType:mcfpp",
+    "onDebugResolve:mcfpp"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "MCFPP project commands run the compiler and native project code."
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
   }
 }

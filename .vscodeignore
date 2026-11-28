@@ -1,4 +1,9 @@
 .vscode/**
 .vscode-test/**
 .gitignore
-vsc-extension-quickstart.md
+src/**
+test/**
+**/*.map
+tsconfig.json
+server/toolchain.mjs
+scripts/**

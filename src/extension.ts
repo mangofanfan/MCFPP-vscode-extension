@@ -1,58 +1,28 @@
 import * as vscode from "vscode";
-import {
-  getJavaPath,
-  isJavaUsable,
-  startLanguageServer,
-  stopLanguageServer,
-} from "./language-server";
-import path from "path";
-import { createSimpleDatepackTemplate } from "./datapack-templates/simpleDatapackTemplate";
-import { McfppTaskProvider } from "./task/taskProvider";
+import { getJavaPath, isJavaUsable, startLanguageServer, stopLanguageServer } from "./language-server";
+import { registerProjectWorkflows } from "./project";
+import { registerMinecraft } from "./minecraft";
+import { registerDebugger } from "./debug";
+import { registerTesting } from "./testing";
+import { activateTooling } from "./tooling/editor";
+import { registerResources } from "./resources";
 
-// 扩展激活时
-export function activate(context: vscode.ExtensionContext) {
-  console.info("MCFPP extension loaded. Ciallo ~(∠·ω< )⌒★");
-
-  // 注册命令
-  /* 测试 Java，此 Java 用于启动语言服务器和编译器 */
-  vscode.commands.registerCommand("mcfpp.command.testJavaExecutable", () => {
-    const javaPath = getJavaPath();
-    if (javaPath) {
-      if (isJavaUsable(javaPath)) {
-        vscode.window.showInformationMessage(
-          "MCFPP 扩展成功验证当前 Java 可用。",
-        );
-      }
-    }
-  });
-  /* 创建简单数据包模板 */
-  vscode.commands.registerCommand(
-    "mcfpp.command.createSimpleDatepackTemplate",
-    () => {
-      createSimpleDatepackTemplate(context);
-    },
-  );
-
-  // 启动语言服务器
-  const javaPath = getJavaPath();
-  if (javaPath) {
-    if (isJavaUsable(javaPath)) {
-      startLanguageServer(
-        javaPath,
-        context.asAbsolutePath(
-          path.join("server", "mcfpp-language-server.jar"),
-        ),
-      );
-    }
+export async function activate(context: vscode.ExtensionContext) {
+  context.subscriptions.push(vscode.commands.registerCommand("mcfpp.command.testJavaExecutable", async () => {
+    const java = getJavaPath();
+    if (await isJavaUsable(java)) vscode.window.showInformationMessage("MCFPP found Java 25 or newer at " + java);
+  }));
+  registerProjectWorkflows(context);
+  registerTesting(context);
+  registerDebugger(context);
+  registerMinecraft(context);
+  registerResources(context);
+  activateTooling(context);
+  const java = getJavaPath();
+  if (await isJavaUsable(java)) {
+    try { await startLanguageServer(context, java); }
+    catch (error) { void vscode.window.showErrorMessage("MCFPP language server failed to start: " + String(error)); }
   }
-
-  // 注册构建 Task
-  context.subscriptions.push(
-    vscode.tasks.registerTaskProvider("mcfpp", new McfppTaskProvider()),
-  );
 }
 
-// 扩展停用时
-export function deactivate() {
-  stopLanguageServer();
-}
+export function deactivate() { return stopLanguageServer(); }
