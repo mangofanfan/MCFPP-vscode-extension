@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import * as path from "node:path";
 import { stat } from "node:fs/promises";
-import { createProject } from "./datapack-templates/createProject";
+import { createProject, newProject } from "./datapack-templates/createProject";
 import { currentModel, findProjectRoot, findProjects, invokeCompiler, waitForModel } from "./projectModel";
 import { registerProjectSync } from "./projectSync";
 import { ProjectView, readDependencies } from "./projectView";
@@ -15,7 +15,10 @@ async function chooseProject(uri?: vscode.Uri): Promise<vscode.Uri | undefined> 
   }
   const projects = await findProjects();
   if (!projects.length) {
-    void vscode.window.showInformationMessage("Open a folder containing mcfpp.toml, or run MCFPP: Create Project.");
+    const create = vscode.l10n.t("Create Project…");
+    if (await vscode.window.showInformationMessage(vscode.l10n.t("Open a folder containing mcfpp.toml or create an MCFPP project."), create) === create) {
+      await vscode.commands.executeCommand("mcfpp.project.new");
+    }
     return;
   }
   if (projects.length === 1) return projects[0];
@@ -69,6 +72,7 @@ export function registerProjectWorkflows(context: vscode.ExtensionContext) {
   const onProject = (id: string, action: (uri: vscode.Uri) => unknown) =>
     command("mcfpp.project." + id, async uri => { const root = await chooseProject(uri); if (root) return action(root); });
   command("mcfpp.command.createSimpleDatepackTemplate", destination => createProject(context, false, destination));
+  command("mcfpp.project.new", destination => newProject(context, destination instanceof vscode.Uri ? destination : undefined));
   command("mcfpp.project.create", destination => createProject(context, false, destination));
   command("mcfpp.project.createMni", destination => createProject(context, true, destination));
   command("mcfpp.project.refresh", () => view.refresh());

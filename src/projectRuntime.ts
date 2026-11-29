@@ -26,9 +26,9 @@ async function executableOnPath(name: string): Promise<string | undefined> {
 }
 
 /** Process arguments can be passed unchanged to VS Code tasks and the debug adapter. */
-export async function resolveCompiler(context: vscode.ExtensionContext, scope?: vscode.Uri): Promise<CompilerProcess> {
+export async function resolveCompiler(context: vscode.ExtensionContext, scope?: vscode.Uri, javaOverride?: string): Promise<CompilerProcess> {
   const config = vscode.workspace.getConfiguration("mcfpp", scope);
-  const java = getJavaPath(scope);
+  const java = javaOverride ?? getJavaPath(scope);
   const env = { ...process.env };
   if (path.isAbsolute(java)) {
     env.JAVA_HOME = path.dirname(path.dirname(java));

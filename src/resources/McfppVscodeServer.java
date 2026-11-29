@@ -13,6 +13,7 @@ import org.eclipse.lsp4j.services.LanguageClient;
 import top.mcfpp.api.resources.PackResources;
 import top.mcfpp.api.resources.PackResources.Key;
 import top.mcfpp.api.resources.PackResources.Reference;
+import top.mcfpp.language.DependencyResources;
 import top.mcfpp.language.ProjectConfiguration;
 import top.mcfpp.language.VersionPreprocessor;
 import top.mcfpp.lsp.*;
@@ -42,7 +43,45 @@ public final class McfppVscodeServer {
             return Files.readString(path);
         }
     }
-    public record Target(Key key, String uri, Range range, boolean generated) {}
+    public record Target(Key key, String uri, Range range, boolean generated, boolean dependency) {}
+    public record ImportQuery(String uri, String name, String namespace) {}
+    @JsonRequest("mcfpp/importCandidates")
+    public CompletableFuture<List<String>> importCandidates(ImportQuery query) {
+        Path source = Path.of(URI.create(query.uri()));
+        Path manifest = ProjectConfiguration.find(source);
+        if (manifest == null) return CompletableFuture.completedFuture(List.of());
+        try {
+            var project = ProjectConfiguration.read(manifest);
+            String current = query.namespace() == null ? project.namespaceFor(source) : query.namespace();
+            Path tests = project.root().resolve("src/test/mcfpp");
+            boolean includeTests = source.startsWith(tests);
+            return server.getMCFPPTextDocumentService().workspaceSymbolsAsync(query.name()).thenApply(symbols -> {
+                var candidates = new TreeSet<String>();
+                for (var symbol : symbols) {
+                    if (!symbol.getTopLevel() || symbol.getReceiverType() != null || symbol.isExternal() ||
+                        symbol.getAccessModifier() != MCFPPAccessModifier.PUBLIC ||
+                        !symbol.getName().equals(query.name()) || !symbol.getUri().startsWith("file:")) continue;
+                    Path file = Path.of(URI.create(symbol.getUri()));
+                    if ((!file.startsWith(project.sourcePath()) && !(includeTests && file.startsWith(tests))) ||
+                        !manifest.equals(ProjectConfiguration.find(file))) continue;
+                    String ns = symbol.getNamespaceName();
+                    if (ns == null) ns = project.namespaceFor(file);
+                    if (ns.equals(current)) return List.<String>of();
+                    if (!ns.isEmpty()) candidates.add(ns);
+                }
+                return List.copyOf(candidates);
+            });
+        } catch (IOException | IllegalArgumentException e) {
+            return CompletableFuture.completedFuture(List.of());
+        }
+    }
+    public record PackPath(String path, boolean directory) {}
+    public record ChangedPacks(List<String> uris) {}
+    @JsonRequest("mcfpp/packChanged")
+    public CompletableFuture<Void> packChanged(ChangedPacks changes) {
+        server.getMCFPPTextDocumentService().refreshProjectIndex(changes.uris());
+        return CompletableFuture.completedFuture(null);
+    }
     public record SourceText(String uri, String text) {}
     @JsonRequest("mcfpp/inactiveRanges")
     public CompletableFuture<List<VersionPreprocessor.InactiveRange>> inactiveRanges(SourceText source) {
@@ -75,7 +114,7 @@ public final class McfppVscodeServer {
         }
     }
     public record Resources(String data, String assets, String source, String version, String namespace,
-            Map<String, String> entrypoints, List<String> overrides, List<Target> targets) {}
+            Map<String, String> entrypoints, List<String> overrides, List<Target> targets, List<PackPath> packs) {}
     private static List<Path> files(Path directory, Path output) throws IOException {
         if (!Files.isDirectory(directory)) return List.of();
         try (var paths = Files.walk(directory)) {
@@ -93,20 +132,39 @@ public final class McfppVscodeServer {
                     for (var file : files(root, config.targetPath())) {
                         var key = PackResources.definition(root, file, assets);
                         String uri = file.toUri().toString();
-                        if (key != null) targets.add(new Target(key, uri, ORIGIN, false));
+                        if (key != null) targets.add(new Target(key, uri, ORIGIN, false, false));
                         if (assets && file.getFileName().toString().equals("sounds.json")
                                 && root.relativize(file).getNameCount() == 2) {
                             String ns = file.getParent().getFileName().toString(), text = project.text(file);
                             PackResources.sounds(ns, text).forEach((sound, offset) ->
-                                    targets.add(new Target(sound, uri, range(text, offset, offset), false)));
+                                    targets.add(new Target(sound, uri, range(text, offset, offset), false, false)));
                         }
                     }
                 }
+                addPackDependencies(config, targets);
+                var packs = config.packs().stream().map(pack ->
+                        new PackPath(pack.path().toString(), Files.isDirectory(pack.path()))).toList();
                 return new Resources(config.dataPath().toString(), config.assetsPath().toString(), config.sourcePath().toString(),
-                        config.version(), config.namespace(), config.entrypoints(), config.resourceOverrides(), targets);
+                        config.version(), config.namespace(), config.entrypoints(), config.resourceOverrides(), targets, packs);
             } catch (IllegalArgumentException e) { return null; } // Incomplete manifest during editing.
             catch (IOException e) { throw new UncheckedIOException(e); }
         });
+    }
+    private static void addPackDependencies(ProjectConfiguration config, List<Target> targets) throws IOException {
+        var localKeys = new HashSet<Key>();
+        targets.forEach(target -> localKeys.add(target.key()));
+        var seen = new HashSet<>(localKeys);
+        var dependencies = DependencyResources.scan(config.packs(), config.version(), config.root(),
+                failure -> System.err.println("MCFPP pack dependencies: " + failure.getMessage()));
+        for (var dependency : dependencies) {
+            var key = dependency.key();
+            if (!key.kind().startsWith("tag/") && (localKeys.contains(key)
+                    || !dependency.bundle() && seen.contains(key))) continue;
+            var file = dependency.file();
+            Range location = dependency.offset() == 0 ? ORIGIN : range(Files.readString(file), dependency.offset(), dependency.offset());
+            targets.add(new Target(key, file.toUri().toString(), location, false, true));
+            seen.add(key);
+        }
     }
     @JsonRequest("mcfpp/resourceCallbacks")
     public CompletableFuture<List<Target>> callbacks(Resources resources) {
@@ -133,7 +191,7 @@ public final class McfppVscodeServer {
         });
     }
     private static void add(List<Target> targets, Key key, MCFPPSymbol symbol, boolean generated) {
-        targets.add(new Target(key, symbol.getUri(), symbol.getSelectionRange(), generated));
+        targets.add(new Target(key, symbol.getUri(), symbol.getSelectionRange(), generated, false));
     }
     private static String snake(String name) {
         var result = new StringBuilder();

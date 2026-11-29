@@ -1,6 +1,8 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as os from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import * as vscode from "vscode";
 import { currentModel } from "../projectModel";
 import { resolveCompiler } from "../projectRuntime";
@@ -19,11 +21,11 @@ interface TestCase {
   function: string;
 }
 
-async function runProcess(root: vscode.Uri, title: string, command: string, args: string[], env: NodeJS.ProcessEnv) {
+async function runProcess(root: vscode.Uri, title: string, command: string, args: string[], env: NodeJS.ProcessEnv, echo = true) {
   const folder = vscode.workspace.getWorkspaceFolder(root);
   const task = new vscode.Task({ type: "process" }, folder ?? vscode.TaskScope.Workspace, title, "MCFPP",
     new vscode.ProcessExecution(command, args, { cwd: root.fsPath, env: env as Record<string, string> }));
-  task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, panel: vscode.TaskPanelKind.Dedicated };
+  task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, panel: vscode.TaskPanelKind.Dedicated, echo, showReuseMessage: echo };
   let finished!: (code: number | undefined) => void;
   const completion = new Promise<number | undefined>(resolve => { finished = resolve; });
   const launched = vscode.tasks.executeTask(task);
@@ -54,6 +56,26 @@ function resolveEntry(index: EntryIndex, id: string) {
 
 async function exists(file: string) {
   return fs.stat(file).then(stat => stat.isFile(), () => false);
+}
+
+const execute = promisify(execFile);
+
+function runtimeClasspath(context: vscode.ExtensionContext) {
+  return [context.asAbsolutePath("out/java"), context.asAbsolutePath("server/mcfpp-cli.jar")].join(path.delimiter);
+}
+
+async function preparePack(context: vscode.ExtensionContext, java: string, source: string, destination: string,
+    kind: "DATAPACK" | "RESOURCEPACK", version: string, privateCopy: boolean) {
+  const metadata = await load<{ overlays?: unknown }>(path.join(source, "pack.mcmeta"));
+  if ("overlays" in metadata) {
+    const { stdout } = await execute(java, ["-cp", runtimeClasspath(context), "McfppRuntimePack", source, destination, kind, version], {
+      windowsHide: true,
+    });
+    if (stdout.trim() === "true") return destination;
+  }
+  if (!privateCopy) return source;
+  await fs.cp(source, destination, { recursive: true });
+  return destination;
 }
 
 export async function executeEntry(context: vscode.ExtensionContext, root: vscode.Uri,
@@ -100,16 +122,17 @@ export async function executeEntry(context: vscode.ExtensionContext, root: vscod
     "function " + entry,
     "data remove storage mcfpp:system stack_frame[0]",
   ]);
-  if (!render) {
-    const options = ["run", "--version", index.version, "--pack", index.pack, "--load", "--strict",
-      ...wrapper.flatMap(line => ["--command", line])];
-    return (await runProcess(root, "Run " + id, java, [...javaArgs, ...options], cli.env)) === 0;
-  }
   const tempRoot = path.resolve(os.tmpdir());
   const session = await fs.mkdtemp(path.join(tempRoot, "mcfpp-viewport-"));
   try {
-    const pack = path.join(session, "pack");
-    await fs.cp(index.pack, pack, { recursive: true });
+    const pack = await preparePack(context, java, index.pack, path.join(session, "pack"), "DATAPACK", index.version, render);
+    if (!render) {
+      const outputs = path.join(session, "outputs.jsonl");
+      const options = ["run", "--version", index.version, "--pack", pack, "--load", "--strict", "--outputs-file", outputs,
+        ...wrapper.flatMap(line => ["--command", line])];
+      const args = ["-Dfile.encoding=UTF-8", "-cp", runtimeClasspath(context), "McfppHeadlessRun", outputs, java, ...javaArgs, ...options];
+      return (await runProcess(root, "Run " + id, java, args, cli.env, false)) === 0;
+    }
     const filename = path.join(pack, "data", "mcfpp_render", "function", "entry.mcfunction");
     await fs.mkdir(path.dirname(filename), { recursive: true });
     if (tests) wrapper.unshift("tp MCFPPTest 0 64 0", "scoreboard objectives add mcfpp_test dummy", "scoreboard players set #failures mcfpp_test 0");
@@ -120,7 +143,10 @@ export async function executeEntry(context: vscode.ExtensionContext, root: vscod
       "--input-player", tests ? "MCFPPTest" : "MCFPPPreview", "--export-directory", exportsPath];
     const previewResources = path.join(path.dirname(index.pack), model.name + "-resources");
     const resources = await exists(path.join(previewResources, "pack.mcmeta")) ? previewResources : model.resourcepackPath;
-    if (await exists(path.join(resources, "pack.mcmeta"))) options.push("--resource-pack", resources);
+    if (await exists(path.join(resources, "pack.mcmeta"))) {
+      options.push("--resource-pack", await preparePack(context, java, resources, path.join(session, "resources"),
+        "RESOURCEPACK", index.version, true));
+    }
     const settings = vscode.workspace.getConfiguration("mcfpp", root);
     const assets = settings.get<string>("render.minecraftAssets")?.trim();
     if (assets) options.push("--minecraft-assets", path.resolve(root.fsPath, assets));

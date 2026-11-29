@@ -5,6 +5,8 @@ import { promisify } from "node:util";
 import * as vscode from "vscode";
 import { LanguageClient, LanguageClientOptions, TransportKind } from "vscode-languageclient/node";
 import { registerCommandHighlighting } from "./editor/commandHighlighting";
+import { compilerApiArguments } from "./editor/compilerApi";
+import { registerImportFix } from "./editor/importFix";
 import { registerVersionBranches } from "./editor/versionBranches";
 import { registerMniJavaBridge } from "./editor/mniJavaBridge";
 import { getMoreHoverMarkdownText } from "./more-hover";
@@ -13,6 +15,8 @@ import { augmentCallbackRename } from "./resources";
 
 let client: LanguageClient | undefined;
 let starting: Promise<void> | undefined;
+const passengerName = "tryFirstPassenger";
+const passengerSignature = "tryFirstPassenger(predicate:(RelationContext)->bool,action:(RelationContext)->void):bool";
 
 export async function requestResource<T>(method: string, params: unknown): Promise<T | undefined> {
   await starting;
@@ -58,7 +62,8 @@ export async function startLanguageServer(context: vscode.ExtensionContext, java
     return;
   }
   const highlight = registerCommandHighlighting(context);
-  const fileEvents = ["**/*.mcfpp", "**/*.json", "**/*.mclib", "**/*.jar", "**/*.zip", "**/mcfpp.toml"]
+  const fileEvents = ["**/*.mcfpp", "**/*.mcfunction", "**/*.json", "**/*.mclib", "**/*.jar", "**/*.zip",
+    "**/mcfpp.toml", "**/mcfpp.lock", "**/mcfpp-mni.lock"]
     .map(pattern => vscode.workspace.createFileSystemWatcher(pattern));
   context.subscriptions.push(...fileEvents);
   const options: LanguageClientOptions = {
@@ -66,6 +71,23 @@ export async function startLanguageServer(context: vscode.ExtensionContext, java
     synchronize: { configurationSection: "mcfpp", fileEvents },
     middleware: {
       provideDocumentFormattingEdits,
+      provideCompletionItem: async (document, position, context, token, next) => {
+        const result = await next(document, position, context, token);
+        if (!result || token.isCancellationRequested) return result;
+        const line = document.lineAt(position.line).text;
+        if (!/\.\s*[\w]*$/u.test(line.slice(0, position.character))) return result;
+        const items = Array.isArray(result) ? result : result.items;
+        const matches = items.filter(item => (typeof item.label === "string" ? item.label : item.label.label) === passengerName);
+        if (matches.length !== 1) return result;
+        const item = matches[0];
+        // Compiled library members can shadow the LSP's synthetic context member.
+        if (item.detail?.replace(/\s/g, "") !== passengerSignature || item.textEdit ||
+            (item.insertText !== undefined && item.insertText !== passengerName)) return result;
+        const end = document.getWordRangeAtPosition(position)?.end ?? position;
+        if (/^\s*[(\{]/.test(document.getText().slice(document.offsetAt(end)))) return result;
+        item.insertText = new vscode.SnippetString("tryFirstPassenger({ slot -> ${1:false} }) { slot ->\n    $0\n}");
+        return result;
+      },
       provideRenameEdits: async (document, position, newName, token, next) => {
         const edit = await next(document, position, newName, token);
         if (edit && !token.isCancellationRequested) await augmentCallbackRename(document, edit, newName);
@@ -89,9 +111,27 @@ export async function startLanguageServer(context: vscode.ExtensionContext, java
     context.asAbsolutePath("out/java"), context.asAbsolutePath("server/mcfpp-language-server.jar"),
     context.asAbsolutePath("server/mcfpp-cli.jar"),
   ].join(path.delimiter);
-  client = new LanguageClient("mcfpp", "MCFPP Language Server", {
-    command: javaPath, args: ["-cp", classPath, "McfppVscodeServer"], transport: TransportKind.stdio,
-  }, options);
+  const executable = { command: javaPath, args: [] as string[], transport: TransportKind.stdio };
+  const configure = async () => {
+    const active = vscode.window.activeTextEditor?.document.uri;
+    const scope = active && vscode.workspace.getWorkspaceFolder(active) ? active : vscode.workspace.workspaceFolders?.[0]?.uri;
+    const api = await compilerApiArguments(context, scope);
+    executable.command = getJavaPath(scope);
+    executable.args = [...api, "-cp", classPath, "McfppVscodeServer"];
+  };
+  await configure();
+  const server = new LanguageClient("mcfpp", "MCFPP Language Server", executable, options);
+  client = server;
+  const reload = async () => {
+    if (starting) return starting;
+    const work = (async () => {
+      await configure();
+      await server.restart();
+    })();
+    starting = work;
+    try { await work; } finally { starting = undefined; }
+  };
+  context.subscriptions.push(vscode.commands.registerCommand("mcfpp.reloadApi", reload));
   starting = client.start();
   try {
     await starting;
@@ -100,6 +140,8 @@ export async function startLanguageServer(context: vscode.ExtensionContext, java
   }
 
   context.subscriptions.push(registerMniJavaBridge());
+  context.subscriptions.push(registerImportFix((uri, name, namespace) =>
+    requestResource("mcfpp/importCandidates", { uri, name, namespace })));
   registerVersionBranches(context, document => requestResource("mcfpp/inactiveRanges", {
     uri: document.uri.toString(), text: document.getText(),
   }));

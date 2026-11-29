@@ -88,14 +88,24 @@ export class ProjectView implements vscode.TreeDataProvider<ProjectItem>, vscode
     if (parent.section === "dependencies") {
       const add = this.action(root, "Add Dependency…", "add", "add");
       try {
-        const deps = await readDependencies(root);
+        const [deps, model] = await Promise.all([readDependencies(root), readProjectModel(root)]);
+        const packs = (model?.packs ?? []).map(pack => {
+          const item = new ProjectItem(pack.id, root);
+          const kind = pack.kind === "datapack" ? vscode.l10n.t("Data Pack") : vscode.l10n.t("Resource Pack");
+          item.description = kind + " · " + path.basename(pack.path);
+          item.resourceUri = vscode.Uri.file(pack.path);
+          item.tooltip = kind + "\n" + pack.path;
+          item.iconPath = new vscode.ThemeIcon("package");
+          item.command = { command: "revealFileInOS", title: vscode.l10n.t("Show Pack on Disk"), arguments: [item.resourceUri] };
+          return item;
+        });
         return [add, ...deps.map(dep => {
           const item = new ProjectItem(dep.id, root);
           item.description = [dep.version, dep.configuration].filter(Boolean).join(" · ");
           item.iconPath = new vscode.ThemeIcon("package");
           item.tooltip = dep.id + " · " + (dep.configuration || "MCFPP");
           return item;
-        }), ...(deps.length ? [this.action(root, "Remove Dependency…", "remove", "remove")] : [])];
+        }), ...packs, ...(deps.length ? [this.action(root, "Remove Dependency…", "remove", "remove")] : [])];
       } catch (error) { return [add, new ProjectItem(String(error), root)]; }
     }
     return [];

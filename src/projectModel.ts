@@ -38,8 +38,8 @@ export async function readProjectModel(root: vscode.Uri): Promise<ProjectModel |
   return loadModel(root.fsPath, false);
 }
 
-export async function invokeCompiler(context: vscode.ExtensionContext, root: vscode.Uri, args: string[]): Promise<string> {
-  const compiler = await resolveCompiler(context, root);
+export async function invokeCompiler(context: vscode.ExtensionContext, root: vscode.Uri, args: string[], javaOverride?: string): Promise<string> {
+  const compiler = await resolveCompiler(context, root, javaOverride);
   const result = await execute(compiler.command, [...compiler.args, ...args], {
     cwd: root.fsPath, env: compiler.env, windowsHide: true, encoding: "utf8", maxBuffer: 32 * 1024 * 1024,
   });

@@ -2,10 +2,11 @@
   "name": "mcfpp",
   "displayName": "MCFPP",
   "description": "MCFPP editing, project builds, tests and debugging for Minecraft datapacks.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publisher": "MangoFanFanW",
   "icon": "images/MCFPP-icon.png",
   "main": "./out/extension.js",
+  "l10n": "./l10n",
   "repository": {
     "type": "git",
     "url": "https://github.com/Alumopper/MCFPP-vscode-extension"
@@ -76,8 +77,19 @@
       {
         "command": "mcfpp.project.create",
         "title": "%mcfpp.project.create.title%",
+        "category": "MCFPP"
+      },
+      {
+        "command": "mcfpp.project.new",
+        "title": "%mcfpp.project.new.title%",
         "category": "MCFPP",
         "icon": "$(new-folder)"
+      },
+      {
+        "command": "mcfpp.reloadApi",
+        "title": "%mcfpp.reloadApi.title%",
+        "category": "MCFPP",
+        "icon": "$(sync)"
       },
       {
         "command": "mcfpp.project.createMni",
@@ -440,6 +452,12 @@
       ]
     },
     "menus": {
+      "file/newFile": [
+        {
+          "command": "mcfpp.project.new",
+          "group": "mcfpp@1"
+        }
+      ],
       "view/title": [
         {
           "command": "mcfpp.project.refresh",
@@ -447,12 +465,23 @@
           "group": "navigation"
         },
         {
-          "command": "mcfpp.project.create",
+          "command": "mcfpp.project.new",
+          "when": "view == mcfpp.projects",
+          "group": "navigation"
+        },
+        {
+          "command": "mcfpp.reloadApi",
           "when": "view == mcfpp.projects",
           "group": "navigation"
         }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "mcfpp.projects",
+        "contents": "%mcfpp.projects.welcome%"
+      }
+    ],
     "breakpoints": [
       {
         "language": "mcfpp"
@@ -533,6 +562,7 @@
     "theme": "dark"
   },
   "dependencies": {
+    "jsonc-parser": "^3.3.1",
     "prettier": "^3.6.2",
     "smol-toml": "^1.9.1",
     "vscode-languageclient": "^10.1.1"

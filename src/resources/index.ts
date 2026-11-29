@@ -7,10 +7,11 @@ import { findProjectRoot } from '../projectModel';
 interface Key { kind: string; id: string }
 interface Ref { key: Key; start: number; end: number; suffix: string; optional: boolean }
 interface Span { start: { line: number; character: number }; end: { line: number; character: number } }
-interface Target { key: Key; uri: string; range: Span; generated: boolean }
+interface Target { key: Key; uri: string; range: Span; generated: boolean; dependency: boolean }
+interface PackPath { path: string; directory: boolean }
 interface Index {
   data: string; assets: string; source: string; namespace: string; version: string;
-  entrypoints: Record<string, string>; overrides: string[]; targets: Target[];
+  entrypoints: Record<string, string>; overrides: string[]; targets: Target[]; packs: PackPath[];
 }
 interface Usage { location: { uri: string; range: Span }; suffix: string; tag: boolean }
 interface Project { manifest: string; config?: string; overlays?: Record<string, string> }
@@ -76,7 +77,10 @@ async function scope(document: vscode.TextDocument) {
   return undefined;
 }
 async function symbols(index: Index, kind: string) {
-  return kind === 'function' || kind === 'callback' ? [...index.targets, ...await callbacks(index)] : index.targets;
+  if (kind !== 'function' && kind !== 'callback') return index.targets;
+  const generated = await callbacks(index);
+  const generatedIds = new Set(generated.filter(t => t.key.kind === 'function').map(t => t.key.id));
+  return [...index.targets.filter(t => !t.dependency || t.key.kind !== 'function' || !generatedIds.has(t.key.id)), ...generated];
 }
 async function usages(root: vscode.Uri, key: Key) {
   return await requestResource<Usage[]>('mcfpp/resourceUsages', { project: project(root, true), key }) ?? [];
@@ -104,6 +108,9 @@ export async function augmentCallbackRename(document: vscode.TextDocument, edit:
 
 export function registerResources(context: vscode.ExtensionContext) {
   const subscriptions = context.subscriptions;
+  const dependencyWatchers = new Map<string, Map<string, vscode.Disposable>>();
+  const changedPacks = new Set<string>();
+  let packTimer: NodeJS.Timeout | undefined;
   subscriptions.push(vscode.languages.registerDefinitionProvider(selector, {
     async provideDefinition(document, position) {
       const scoped = await scope(document);
@@ -174,6 +181,7 @@ export function registerResources(context: vscode.ExtensionContext) {
     const result: vscode.Diagnostic[] = [];
     if (scoped) {
       const { index } = scoped;
+      if (epoch === generation) watchDependencies(scoped.root, index.packs);
       const references = await refs(doc, index);
       const definition = await owner(doc.uri, index);
       const needFunctions = definition?.kind === 'function' || references.some(r => ['function', 'callback'].includes(r.key.kind));
@@ -189,7 +197,7 @@ export function registerResources(context: vscode.ExtensionContext) {
       if (definition) {
         const same = targets.filter(t => matches(t.key, definition));
         const file = path.relative(index.data, doc.uri.fsPath).split(path.sep).join('/');
-        const conflict = same.filter(t => !t.generated).length > 1 ? 'Conflicting resource ID: ' :
+        const conflict = !definition.kind.startsWith('tag/') && same.filter(t => !t.generated).length > 1 ? 'Conflicting resource ID: ' :
           same.some(t => t.generated) && !index.overrides.includes(file) ? 'Resource conflicts with compiler output: ' : undefined;
         if (conflict) result.push(new vscode.Diagnostic(new vscode.Range(doc.positionAt(0), doc.positionAt(1)), conflict + definition.id));
       }
@@ -209,12 +217,61 @@ export function registerResources(context: vscode.ExtensionContext) {
     }
   }
   function changed(uri: vscode.Uri, structure = false) {
+    const parts = uri.fsPath.split(path.sep);
+    if (parts.some((part, index) => part === '.mcfpp' && parts[index + 1] === 'pack-sources')) return;
     if (structure || ['mcfpp.toml', 'sounds.json'].includes(path.basename(uri.fsPath))) indices.clear();
     refresh();
+  }
+  function watchDependencies(root: vscode.Uri, packs: PackPath[]) {
+    const key = uriKey(root);
+    const watchers = dependencyWatchers.get(key) ?? new Map<string, vscode.Disposable>();
+    const needed = new Set<string>();
+    for (const pack of packs) {
+      const id = JSON.stringify(pack);
+      needed.add(id);
+      if (watchers.has(id)) continue;
+      // Also watch the immediate parent so replacing an archive or the directory itself refreshes its entries.
+      const parent = vscode.Uri.file(path.dirname(pack.path));
+      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(parent, '*'));
+      const inside = pack.directory
+        ? vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(pack.path), '**/*'))
+        : undefined;
+      const invalidate = (uri: vscode.Uri) => {
+        if (path.relative(pack.path, uri.fsPath) && (!inside || !under(pack.path, uri.fsPath))) return;
+        indices.delete(key);
+        refresh();
+        changedPacks.add(wire(vscode.Uri.file(pack.path)));
+        clearTimeout(packTimer);
+        packTimer = setTimeout(() => {
+          const uris = [...changedPacks];
+          changedPacks.clear();
+          void requestResource('mcfpp/packChanged', { uris }).catch(error => console.error('MCFPP pack refresh:', error));
+        }, 150);
+      };
+      for (const item of [watcher, inside]) {
+        item?.onDidChange(invalidate);
+        item?.onDidCreate(invalidate);
+        item?.onDidDelete(invalidate);
+      }
+      watchers.set(id, vscode.Disposable.from(watcher, ...(inside ? [inside] : [])));
+    }
+    for (const [id, watcher] of watchers) {
+      if (!needed.has(id)) { watcher.dispose(); watchers.delete(id); }
+    }
+    if (watchers.size) dependencyWatchers.set(key, watchers);
+    else dependencyWatchers.delete(key);
   }
   const watcher = vscode.workspace.createFileSystemWatcher('**/{mcfpp.toml,*.mcfpp,*.mcfunction,*.json,*.png,*.ogg}');
   subscriptions.push(diagnostics, watcher, watcher.onDidCreate(uri => changed(uri, true)),
     watcher.onDidDelete(uri => changed(uri, true)), watcher.onDidChange(uri => changed(uri)),
+    vscode.workspace.onDidChangeWorkspaceFolders(event => {
+      for (const [root, watchers] of dependencyWatchers) {
+        if (!event.removed.some(folder => under(uriKey(folder.uri), root))) continue;
+        watchers.forEach(watcher => watcher.dispose());
+        dependencyWatchers.delete(root);
+        indices.delete(root);
+      }
+    }),
     vscode.workspace.onDidOpenTextDocument(doc => { if (vscode.languages.match(selector, doc)) refresh(); }),
     vscode.workspace.onDidChangeTextDocument(e => { if (vscode.languages.match(selector, e.document)) changed(e.document.uri); }),
     vscode.workspace.onDidCloseTextDocument(doc => {
@@ -223,6 +280,9 @@ export function registerResources(context: vscode.ExtensionContext) {
       diagnostics.delete(doc.uri); changed(doc.uri);
     }), { dispose() {
       generation++; indices.clear();
+      clearTimeout(packTimer);
+      dependencyWatchers.forEach(watchers => watchers.forEach(watcher => watcher.dispose()));
+      dependencyWatchers.clear();
       for (const handle of timers.values()) clearTimeout(handle);
       timers.clear();
     } });

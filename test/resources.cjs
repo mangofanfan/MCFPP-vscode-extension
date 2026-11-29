@@ -1,4 +1,7 @@
 const assert = require('node:assert/strict');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const path = require('node:path');
 const vscode = require('vscode');
 
 // Runs in the scratch CLI project created by test/run.cjs.
@@ -62,4 +65,60 @@ module.exports = async function checkResources(root, until) {
       try { await vscode.workspace.fs.delete(scratch); } catch (error) { if (error.code !== 'FileNotFound') throw error; }
     }
   }
+};
+
+module.exports.checkPackDependency = async function checkPackDependency(root, until) {
+  const tree = vscode.Uri.joinPath(root, '..', 'zip-fixture');
+  for (const [file, contents] of Object.entries({
+    'pack.mcmeta': JSON.stringify({pack: {pack_format: 81}, overlays: {entries: [{directory: 'current', formats: 81}]}}),
+    'data/vendor/function/imported.mcfunction': 'say base\n',
+    'current/data/vendor/function/imported.mcfunction': 'say active overlay\n',
+  })) {
+    const uri = vscode.Uri.joinPath(tree, file);
+    await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(uri, '..'));
+    await vscode.workspace.fs.writeFile(uri, Buffer.from(contents));
+  }
+  const pack = vscode.Uri.joinPath(root, 'vendor.zip');
+  const jar = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin', 'jar') : 'jar';
+  const archive = () => promisify(execFile)(jar, ['--create', '--file', pack.fsPath, '--no-manifest', '-C', tree.fsPath, '.']);
+  await archive();
+  const uri = vscode.Uri.joinPath(root, 'src/main/resources/data/demo/function/call.mcfunction');
+  await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(uri, '..'));
+  await vscode.workspace.fs.writeFile(uri, Buffer.from('function vendor:imported\n'));
+  const doc = await vscode.workspace.openTextDocument(uri);
+  const manifest = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, 'mcfpp.toml'));
+  const original = manifest.getText();
+  async function save(text) {
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(manifest.uri, new vscode.Range(manifest.positionAt(0), manifest.positionAt(manifest.getText().length)), text);
+    assert.ok(await vscode.workspace.applyEdit(edit));
+    assert.ok(await manifest.save());
+  }
+  const version = /^\s*["']?version["']?\s*=\s*"[^"]+"/m;
+  assert.match(original, version);
+  await save(original.replace(version, 'version = "1.21.8"') + '\n[[packs]]\nid = "vendor"\nkind = "datapack"\npath = "vendor.zip"\nbundle = false\n');
+  await vscode.window.showTextDocument(doc);
+  const pos = doc.positionAt('function vendor:'.length);
+  const complete = async () => (await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', uri, pos)).items
+    .some(item => (item.label.label || item.label) === 'vendor:imported');
+  const definition = async () => (await vscode.commands.executeCommand('vscode.executeDefinitionProvider', uri, pos))
+    .map(location => location.targetUri || location.uri);
+  const pointsTo = expected => until('definition points to ' + expected, async () => {
+    for (const target of await definition()) {
+      if ((await vscode.workspace.openTextDocument(target)).getText().trim() === expected) return true;
+    }
+    return false;
+  });
+  try {
+    await until('dependency function completion after manifest save', complete);
+    await pointsTo('say active overlay');
+    await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(tree, 'current/data/vendor/function/imported.mcfunction'),
+      Buffer.from('say updated dependency\n'));
+    await archive();
+    await pointsTo('say updated dependency');
+  } finally {
+    await save(original);
+  }
+  await until('removed pack disappeared from definitions and completions', async () =>
+    (await definition()).length === 0 && !(await complete()));
 };

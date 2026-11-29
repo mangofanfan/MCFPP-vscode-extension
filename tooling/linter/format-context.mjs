@@ -19,14 +19,14 @@ export function formattingContext(allTokens) {
       }
     }
   }
-  const stack=[];
+  const stack=[], annotationClosers = new Set();
   for(let i=0;i<tokens.length;i++) {
     const token=tokens[i], before=tokens[i-1], after=tokens[i+1];
     if(token.text===':') {
       const enclosing=stack.at(-1), opener=enclosing===undefined ? '' : tokens[enclosing].text;
       if(opener==='(' && tokens[enclosing-1]?.text==='for') foreach.add(token.start);
       else {
-        let annotation=before?.text===')' || declarations.has(tokens[i-2]?.text);
+        let annotation=before?.text===')' || declarations.has(tokens[i-2]?.text) || annotationClosers.has(i-2);
         if(!annotation && ['(',',','<','var'].includes(tokens[i-2]?.text)) {
           for(let cursor=i-2;cursor>=0;cursor--) {
             const text=tokens[cursor].text;
@@ -47,7 +47,10 @@ export function formattingContext(allTokens) {
       if(condition || before?.kind==='number' || after?.kind==='number') comparison.add(token.start);
     }
     if(['(','[','{','/{'].includes(token.text)) stack.push(i);
-    if([')',']','}'].includes(token.text)) stack.pop();
+    if([')',']','}'].includes(token.text)) {
+      const open=stack.pop();
+      if(token.text===')' && tokens[open-2]?.text==='@' && name(tokens[open-1])) annotationClosers.add(i);
+    }
   }
   return { generic, comparison, namespace, foreach };
 }

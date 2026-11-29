@@ -1,6 +1,13 @@
 import * as path from "node:path";
 import { readFile, stat } from "node:fs/promises";
 
+export interface VanillaPackDependency {
+  id: string;
+  kind: "datapack" | "resourcepack";
+  path: string;
+  bundle: boolean;
+}
+
 export interface ProjectModel {
   schema: number;
   root: string;
@@ -11,6 +18,7 @@ export interface ProjectModel {
   dataPath: string;
   assetsPath: string;
   entrypoints: Record<string, string>;
+  packs?: VanillaPackDependency[];
   datapackPath: string;
   resourcepackPath: string;
 }
