@@ -110,9 +110,9 @@ function isJavaUsable(javaPath: string): boolean {
     return false;
   }
 
-  if (major < 21) {
+  if (major < 25) {
     showJavaConfigError(
-      `MCFPP 语言服务器需要 Java 21 及以上，当前检测到 Java ${major}，请设置正确的 Java 可执行文件位置。`,
+      `MCFPP 语言服务器需要 Java 25 及以上，当前为 Java ${major}，请设置正确的 Java 可执行文件位置。`,
     );
     return false;
   }

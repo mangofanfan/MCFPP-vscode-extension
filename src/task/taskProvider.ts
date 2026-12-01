@@ -9,7 +9,7 @@ function javaPath(): string {
 function jarPath(): string {
   return vscode.workspace
     .getConfiguration("mcfpp")
-    .get("compiler.path", ".mcfpp/mcfpp.jar");
+    .get("compiler.path", ".mcfpp-cli/mcfpp");
 }
 
 export class McfppTaskProvider implements vscode.TaskProvider {

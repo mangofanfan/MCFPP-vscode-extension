@@ -1,3 +1,4 @@
+import * as fs from "node:fs/promises";
 import * as vscode from "vscode";
 import {
   getJavaPath,
@@ -6,8 +7,11 @@ import {
   stopLanguageServer,
 } from "./language-server";
 import path from "path";
-import { createSimpleDatepackTemplate } from "./datapack-templates/simpleDatapackTemplate";
+import { createDatepackTemplate } from "./datapack-templates/datapackTemplate";
 import { McfppTaskProvider } from "./task/taskProvider";
+import { getInputMcfppCompilerVersion, uncompressZip } from "./mcfpp/compiler";
+import { downloadFile } from "./lib/download";
+import { existsSync } from "node:fs";
 
 // 扩展激活时
 export function activate(context: vscode.ExtensionContext) {
@@ -25,11 +29,51 @@ export function activate(context: vscode.ExtensionContext) {
       }
     }
   });
-  /* 创建简单数据包模板 */
   vscode.commands.registerCommand(
-    "mcfpp.command.createSimpleDatepackTemplate",
+    "mcfpp.command.downloadMcfppCompiler",
+    async () => {
+      const { mcfppCompilerUrl, mcfppCompilerVersion } =
+        await getInputMcfppCompilerVersion();
+      const storagePath = path.join(
+        context.globalStorageUri.fsPath,
+        mcfppCompilerVersion,
+      );
+
+      // 如有，删除已有缓存
+      if (existsSync(storagePath)) {
+        console.log(`StoragePath ${storagePath} exists. Require confirm ...`); // TODO
+        await fs.rm(storagePath, { recursive: true, force: true });
+      }
+      await fs.mkdir(storagePath, { recursive: true });
+      const compressPath = await downloadFile(
+        mcfppCompilerUrl,
+        `mcfpp-${mcfppCompilerVersion}.zip`,
+        storagePath,
+      );
+      await uncompressZip(compressPath, storagePath);
+
+      // 更新用户级别的 MCFPP 编译器路径设置
+      const compilerPath = path.join(
+        storagePath,
+        `mcfpp-${mcfppCompilerVersion}`,
+        "bin",
+        "mcfpp.bat",
+      );
+      vscode.workspace
+        .getConfiguration("mcfpp")
+        .update(
+          "compiler.path",
+          compilerPath,
+          vscode.ConfigurationTarget.Global,
+        );
+      console.log(`Config mcfpp.compiler.path updated to ${compilerPath} .`);
+    },
+  );
+  /* 创建数据包模板 */
+  vscode.commands.registerCommand(
+    "mcfpp.command.createDatepackTemplate",
     () => {
-      createSimpleDatepackTemplate(context);
+      createDatepackTemplate(context);
     },
   );
 
@@ -40,7 +84,7 @@ export function activate(context: vscode.ExtensionContext) {
       startLanguageServer(
         javaPath,
         context.asAbsolutePath(
-          path.join("server", "mcfpp-language-server.jar"),
+          path.join("server", "mcfpp-language-server-v0.6.3.jar"),
         ),
       );
     }

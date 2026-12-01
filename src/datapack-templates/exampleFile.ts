@@ -1,22 +1,7 @@
-/** 默认 datapack.json 文件内容 */
-export function datapackJson(targetPath: string) {
-  const datapack: DatapackJson = {
-    version: "1.21.4",
-    sourcePath: "src",
-    description: "Description. U can use JSON text here.",
-    namespace: "mcfpp",
-    jar: [],
-    targetPath,
-    noDatapack: false,
-    compileArgs: [],
-  };
-  return JSON.stringify(datapack, null, 2);
-}
-
 /** 默认 .vscode/settings.json 文件内容 */
 export function vscodeSettingsJson() {
   return JSON.stringify(
-    { "mcfpp.compiler.path": ".mcfpp\\mcfpp.jar" },
+    { "mcfpp.compiler.path": ".mcfpp-cli\\mcfpp.jar" },
     null,
     2,
   );
@@ -32,9 +17,4 @@ export function vscodeExtensionsJson() {
     null,
     2,
   );
-}
-
-/** 默认 src/example.mcfpp 文件内容 */
-export function srcExampleMcfpp() {
-  return 'func hello() {\n    print("Hello world from MCFPP & VS Code ! ~");\n}';
 }
