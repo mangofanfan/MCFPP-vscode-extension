@@ -7,7 +7,7 @@ import {
   stopLanguageServer,
 } from "./language-server";
 import path from "path";
-import { createDatepackTemplate } from "./datapack-templates/datapackTemplate";
+import { createDatapackTemplate } from "./datapack-templates/datapackTemplate";
 import { McfppTaskProvider } from "./task/taskProvider";
 import { getInputMcfppCompilerVersion, uncompressZip } from "./mcfpp/compiler";
 import { downloadFile } from "./lib/download";
@@ -29,6 +29,8 @@ export function activate(context: vscode.ExtensionContext) {
       }
     }
   });
+  
+  /* 下载 MCFPP 编译器 */
   vscode.commands.registerCommand(
     "mcfpp.command.downloadMcfppCompiler",
     async () => {
@@ -59,7 +61,7 @@ export function activate(context: vscode.ExtensionContext) {
         "bin",
         "mcfpp.bat",
       );
-      vscode.workspace
+      await vscode.workspace
         .getConfiguration("mcfpp")
         .update(
           "compiler.path",
@@ -69,11 +71,12 @@ export function activate(context: vscode.ExtensionContext) {
       console.log(`Config mcfpp.compiler.path updated to ${compilerPath} .`);
     },
   );
+  
   /* 创建数据包模板 */
   vscode.commands.registerCommand(
     "mcfpp.command.createDatepackTemplate",
     () => {
-      createDatepackTemplate(context);
+      createDatapackTemplate(context);
     },
   );
 
@@ -97,6 +100,6 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 // 扩展停用时
-export function deactivate() {
-  stopLanguageServer();
+export async function deactivate() {
+  await stopLanguageServer();
 }

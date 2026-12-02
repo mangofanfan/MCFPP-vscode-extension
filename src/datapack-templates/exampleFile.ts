@@ -1,7 +1,7 @@
 /** 默认 .vscode/settings.json 文件内容 */
-export function vscodeSettingsJson() {
+export function vscodeSettingsJson(options: {compilerPath: string}) {
   return JSON.stringify(
-    { "mcfpp.compiler.path": ".mcfpp-cli\\mcfpp.jar" },
+    { "mcfpp.compiler.path": options.compilerPath },
     null,
     2,
   );
@@ -10,9 +10,9 @@ export function vscodeSettingsJson() {
 /** 默认 .vscode/extensions.json 文件内容 */
 export function vscodeExtensionsJson() {
   return JSON.stringify(
-    // 关于是否需要添加其他数据包开发扩展，由于目前数据包扩展数量不少，所以暂时不在这里写了
+    // 工作区建议的 VSCode 扩展。
     {
-      recommendations: ["MangoFanFanw.mcfpp"],
+      recommendations: ["MangoFanFanw.mcfpp", "tamasfe.even-better-toml"],
     },
     null,
     2,

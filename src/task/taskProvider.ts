@@ -1,15 +1,12 @@
 import * as vscode from "vscode";
 
-function javaPath(): string {
-  return vscode.workspace
-    .getConfiguration("mcfpp")
-    .get("java.executablePath", "java");
-}
-
-function jarPath(): string {
-  return vscode.workspace
-    .getConfiguration("mcfpp")
-    .get("compiler.path", ".mcfpp-cli/mcfpp");
+const compilerPath = () => {
+  const compilerPath = vscode.workspace.getConfiguration('mcfpp').get('compiler.path') as string | undefined;
+  if (!compilerPath) {
+    vscode.window.showErrorMessage('MCFPP：未下载或设置 MCFPP 可执行文件路径。')
+    throw new Error('MCFPP: Compiler not set.')
+  }
+  return compilerPath
 }
 
 export class McfppTaskProvider implements vscode.TaskProvider {
@@ -21,13 +18,9 @@ export class McfppTaskProvider implements vscode.TaskProvider {
       vscode.TaskScope.Workspace,
       "编译 MCFPP 项目", // 显示名
       "mcfpp", // 来源（显示为 "mcfpp: 编译 MCFPP 项目"）
-      // 参数用数组形式，自动处理 Windows 路径含空格的引号问题
-      new vscode.ShellExecution(javaPath(), [
-        "-jar",
-        jarPath(),
-        "datapack.json",
+      new vscode.ShellExecution(compilerPath(), [
+        "build",
       ]),
-      // "$mcfpp", // 引用上面贡献的 problem matcher
     );
     task.group = vscode.TaskGroup.Build; // 归入构建组 → Ctrl+Shift+B 可选中
     return [task];
@@ -43,7 +36,7 @@ export class McfppTaskProvider implements vscode.TaskProvider {
       task.scope ?? vscode.TaskScope.Workspace,
       task.name,
       "mcfpp",
-      new vscode.ShellExecution(javaPath(), ["-jar", jarPath(), target]),
+      new vscode.ShellExecution(compilerPath(), ['build']),
       "$mcfpp",
     );
   }
