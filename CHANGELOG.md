@@ -4,6 +4,18 @@ All notable changes to the "mcfpp" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.5.0]
+
+- Early support for MCFPP version 0.1.0
+  - Rewrite the download function of MCFPP executable. Now will download it into the global cache of extension, instead of the `.mcfpp` in workspace
+  - Update mcfpp language server version to 0.6.3
+
+---
+
+- 对 MCFPP 0.1.0 版本的早期支持
+  - 重新实现了 MCFPP 可执行文件的下载功能，现在将 MCFPP 下载至扩展的全局缓存，而非工作区 `.mcfpp` 目录中
+  - 更新 MCFPP 语言服务器版本至 0.6.3
+
 ## [0.4.0]
 
 - Support creating a simple MCFPP datapack project template
