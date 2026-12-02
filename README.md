@@ -6,20 +6,18 @@
 
 This project is a VS Code extension that adds language support for MCFPP to VS Code.
 
-Like MCFPP itself, this extension is also in an early stage of development. We aim to make this extension usable by the end of September 2026.
+MCFPP 0.1.0 is AVAILABLE now! This extension is now in working to support the latest version of MCFPP.
 
 This extension is already available on the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MangoFanFanw.mcfpp).
 
-The extension documentation is available [here](https://mango.js.cn/mcfpp/vscode-extension/start) (Chinese).
+The extension documentation is available [here](https://mango.js.cn/docs/mcfpp-vscode-extension/start) (Chinese).
 
 ## Features
 
 * ✅ Basic syntax highlighting based on TextMate
 * ✅ Built-in language server
 * ✅ Brief guides for MCFPP language keywords
-* ❕ Project templates
-  * ✅ Simple project template based on command-line compilation
-  * ❕ Complex project template based on Gradle
+* ✅ Project template based on command-line compilation
 * ❕ More intelligent features
 
 ---
@@ -37,7 +35,7 @@ The extension documentation is available [here](https://mango.js.cn/mcfpp/vscode
 
 ## Notes
 
-The extension ships an 80 MB MCFPP language server, which results in a large package size. There is currently no workaround for this — sorry for the inconvenience.
+The extension ships an 30 MB MCFPP language server, which results in a large package size. There is currently no workaround for this — sorry for the inconvenience.
 
 After cloning this project, install the dependencies and press F5 to launch the VS Code debug host.
 
@@ -49,16 +47,13 @@ After modifying the source file, use the following command to update the output.
 
 ```bash
 npm run syntaxes
-
-# Or, if you prefer
-npx js-yaml syntaxes/mcfpp.tmLanguage.yaml > syntaxes/mcfpp.tmLanguage.json
 ```
 
 ### Language Server
 
 The language server is located **[here](https://github.com/Alumopper/mcfpp-language-support/)**. This extension ships an `mcfpp-language-server.jar` built from it.
 
-A Java 21 or newer runtime is required to run the language server.
+A Java 25 or newer runtime is required to run the language server.
 
 The extension provides the `mcfpp.java.executablePath` configuration key to specify the Java runtime, and it will also try to locate the Java path from environment variables.
 

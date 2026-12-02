@@ -9,7 +9,7 @@
   "l10n": "./l10n",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Alumopper/MCFPP-vscode-extension"
+    "url": "https://github.com/mangofanfan/MCFPP-vscode-extension"
   },
   "license": "MIT",
   "keywords": [
@@ -250,6 +250,27 @@
     },
     "problemMatchers": [
       {
+        "name": "mcfpp",
+        "owner": "mcfpp",
+        "fileLocation": [
+          "relative",
+          "${workspaceFolder}"
+        ],
+        "pattern": [
+          {
+            "regexp": "",
+            "file": 2,
+            "severity": 1
+          },
+          {
+            "regexp": "^(.+)$",
+            "message": 1
+          },
+          {
+            "regexp": "^(\\d).*$",
+            "line": 1
+          }
+        ],
         "name": "mcfpp-check",
         "owner": "mcfpp-check",
         "fileLocation": "absolute",
@@ -490,6 +511,15 @@
     "debuggers": [
       {
         "type": "mcfpp",
+        "required": [
+          "target"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "编译目标：datapack.json 或其他合法的 MCFPP 项目配置文件（json）"
+          }
+        }
         "label": "MCFPP",
         "languages": [
           "mcfpp"
@@ -565,13 +595,11 @@
     "jsonc-parser": "^3.3.1",
     "prettier": "^3.6.2",
     "smol-toml": "^1.9.1",
+    "compressing": "^2.1.5",
     "vscode-languageclient": "^10.1.1"
   },
   "activationEvents": [
-    "onLanguage:mcfpp",
-    "onLanguage:mcfunction",
     "workspaceContains:**/mcfpp.toml",
-    "onView:mcfpp.projects",
     "onTaskType:mcfpp",
     "onDebugResolve:mcfpp"
   ],
