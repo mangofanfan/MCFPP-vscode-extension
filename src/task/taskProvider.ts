@@ -1,43 +1,137 @@
 import * as vscode from "vscode";
+import * as path from "node:path";
+import { resolveSandbox } from "../debug/runtime";
+import { findProjectRoot, findProjects, waitForModel } from "../projectModel";
+import { CompilerProcess, resolveCompiler } from "../projectRuntime";
 
-const compilerPath = () => {
-  const compilerPath = vscode.workspace.getConfiguration('mcfpp').get('compiler.path') as string | undefined;
-  if (!compilerPath) {
-    vscode.window.showErrorMessage('MCFPP：未下载或设置 MCFPP 可执行文件路径。')
-    throw new Error('MCFPP: Compiler not set.')
-  }
-  return compilerPath
-}
+export const taskTitles = {
+  build: "Build",
+  test: "Run Tests",
+  clean: "Clean Build Output",
+  dumpIr: "Dump IR",
+  lint: "Check Lint",
+  formatCheck: "Check Formatting",
+  install: "Install Dependencies",
+  update: "Update Dependencies",
+  sync: "Synchronize Project Model",
+};
+export type TaskName = keyof typeof taskTitles;
 
 export class McfppTaskProvider implements vscode.TaskProvider {
-  provideTasks(): vscode.Task[] {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    if (!folder) return [];
-    const task = new vscode.Task(
-      { type: "mcfpp", target: "datapack.json" }, // 任务定义
-      vscode.TaskScope.Workspace,
-      "编译 MCFPP 项目", // 显示名
-      "mcfpp", // 来源（显示为 "mcfpp: 编译 MCFPP 项目"）
-      new vscode.ShellExecution(compilerPath(), [
-        "build",
-      ]),
+  constructor(private readonly context: vscode.ExtensionContext) {}
+
+  async provideTasks(): Promise<vscode.Task[]> {
+    const tasks = await Promise.all(
+      (await findProjects()).map(async (root) => {
+        const compiler = await resolveCompiler(this.context, root);
+        return (Object.keys(taskTitles) as TaskName[]).map((name) =>
+          this.makeTask(root, name, compiler),
+        );
+      }),
     );
-    task.group = vscode.TaskGroup.Build; // 归入构建组 → Ctrl+Shift+B 可选中
-    return [task];
+    return tasks.flat();
   }
 
-  // 用户在 tasks.json 手写 { "type": "mcfpp", ... } 时，由这里补全执行细节
-  resolveTask(task: vscode.Task): vscode.Task {
-    const target =
-      task.definition.target ??
-      vscode.workspace.workspaceFolders?.[0].uri.fsPath;
-    return new vscode.Task(
-      task.definition,
-      task.scope ?? vscode.TaskScope.Workspace,
-      task.name,
-      "mcfpp",
-      new vscode.ShellExecution(compilerPath(), ['build']),
-      "$mcfpp",
+  async resolveTask(task: vscode.Task): Promise<vscode.Task | undefined> {
+    if (!task.scope || typeof task.scope === "number") return undefined;
+    const def = task.definition;
+    const name = def.command ?? "build";
+    if (!Object.prototype.hasOwnProperty.call(taskTitles, name))
+      return undefined;
+    const root = await findProjectRoot(
+      vscode.Uri.joinPath(task.scope.uri, def.project || "."),
     );
+    if (!root) return undefined;
+    return this.makeTask(
+      root,
+      name,
+      await resolveCompiler(this.context, root),
+      def,
+      task.name,
+    );
+  }
+
+  async run(root: vscode.Uri, name: TaskName) {
+    await waitForModel(root);
+    const compiler = await resolveCompiler(this.context, root);
+    return vscode.tasks.executeTask(this.makeTask(root, name, compiler));
+  }
+
+  private makeTask(
+    root: vscode.Uri,
+    name: TaskName,
+    compiler: CompilerProcess,
+    definition?: vscode.TaskDefinition,
+    title?: string,
+  ): vscode.Task {
+    const folder = vscode.workspace.getWorkspaceFolder(root)!;
+    const relative = path.relative(folder.uri.fsPath, root.fsPath) || ".";
+    const def = definition || {
+      type: "mcfpp",
+      command: name,
+      project: relative,
+    };
+    const extra: string[] = Array.isArray(def.args) ? def.args : [];
+    let command = compiler.command;
+    let args = [...compiler.args];
+    const env = Object.fromEntries(
+      Object.entries(compiler.env).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    );
+    const checking = name === "lint" || name === "formatCheck";
+    if (checking) {
+      // Resolve sourcePath through the compiler model when the task runs.
+      command = process.execPath;
+      env.ELECTRON_RUN_AS_NODE = "1";
+      args = [
+        this.context.asAbsolutePath("out/task/runCheck.js"),
+        this.context.asAbsolutePath("tooling/check.mjs"),
+        name === "lint" ? "--check-lint" : "--check-format",
+        compiler.command,
+        ...compiler.args,
+      ];
+    } else if (name === "sync") {
+      args.push("ide-model", "--json", ...extra);
+    } else if (name === "dumpIr") {
+      args.push("build", "--dump-ir", ...extra);
+    } else {
+      args.push(name, ...extra);
+      if (name === "test" && !extra.includes("--list")) {
+        const sandbox = resolveSandbox(this.context, root);
+        env.DSB_JAR = sandbox.jar;
+        if (sandbox.java) env.DSB_JAVA = sandbox.java;
+      }
+    }
+    const deployment =
+      name === "build" &&
+      vscode.workspace
+        .getConfiguration("mcfpp", root)
+        .get<string>("deploy.directory")
+        ?.trim();
+    if (deployment) {
+      args = [
+        this.context.asAbsolutePath("out/tooling/deploy.js"),
+        deployment,
+        command,
+        ...args,
+      ];
+      command = process.execPath;
+      env.ELECTRON_RUN_AS_NODE = "1";
+    }
+    const task = new vscode.Task(
+      def,
+      folder,
+      title ||
+        (relative === "."
+          ? taskTitles[name]
+          : relative + ": " + taskTitles[name]),
+      "mcfpp",
+      new vscode.ProcessExecution(command, args, { cwd: root.fsPath, env }),
+      checking ? "$mcfpp-check" : [],
+    );
+    if (name === "build") task.group = vscode.TaskGroup.Build;
+    if (name === "test") task.group = vscode.TaskGroup.Test;
+    return task;
   }
 }

@@ -1,51 +1,50 @@
-import { spawnSync } from "child_process";
-import * as fs from "fs";
-import * as path from "path";
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import * as path from "node:path";
+import { promisify } from "node:util";
 import * as vscode from "vscode";
 import {
   LanguageClient,
   LanguageClientOptions,
-  ProvideHoverSignature,
-  ServerOptions,
-  HoverMiddleware,
+  TransportKind,
 } from "vscode-languageclient/node";
+import { registerCommandHighlighting } from "./editor/commandHighlighting";
+import { compilerApiArguments } from "./editor/compilerApi";
+import { registerImportFix } from "./editor/importFix";
+import { registerVersionBranches } from "./editor/versionBranches";
+import { registerMniJavaBridge } from "./editor/mniJavaBridge";
 import { getMoreHoverMarkdownText } from "./more-hover";
-import { enhanceDocComment } from "./docs/enhanceDocComment";
+import { provideDocumentFormattingEdits } from "./tooling/editor";
+import { augmentCallbackRename } from "./resources";
 
-let client: LanguageClient | null = null;
+let client: LanguageClient | undefined;
+let starting: Promise<void> | undefined;
+const passengerName = "tryFirstPassenger";
+const passengerSignature =
+  "tryFirstPassenger(predicate:(RelationContext)->bool,action:(RelationContext)->void):bool";
 
-/**
- * 显示带「打开设置」按钮的错误提示，引导用户修改 Java 路径设置。
- */
-function showJavaConfigError(message: string): void {
-  vscode.window.showErrorMessage(message, "打开设置").then((choice) => {
-    if (choice === "打开设置") {
-      vscode.commands.executeCommand(
-        "workbench.action.openSettings",
-        "mcfpp.java.executablePath",
-      );
-    }
-  });
+export async function requestResource<T>(
+  method: string,
+  params: unknown,
+): Promise<T | undefined> {
+  await starting;
+  if (client?.isRunning()) return client.sendRequest<T>(method, params);
+  return undefined;
 }
 
-/**
- *
- * 获取 Java 可执行程序路径。
- *
- * 解析顺序：扩展设置 → JAVA_HOME 环境变量（拼接 bin/java）→ PATH 中的 "java"。
- * 不检查 Java 可用性与版本，由 isJavaUsable 在实际运行时校验。
- */
-function getJavaPath(): string {
-  const javaPath = vscode.workspace
-    .getConfiguration("mcfpp")
-    .get("java.executablePath") as string | undefined;
-
-  if (javaPath) {
-    return javaPath;
-  }
-
-  // JAVA_HOME 指向 JDK/JRE 根目录，可执行文件位于其 bin 子目录
-  const javaHome = process.env.JAVA_HOME;
+export function getJavaPath(
+  scope = vscode.window.activeTextEditor?.document.uri ??
+    vscode.workspace.workspaceFolders?.[0]?.uri,
+): string {
+  const configured = vscode.workspace
+    .getConfiguration("mcfpp", scope ?? null)
+    .get<string>("java.executablePath")
+    ?.trim();
+  if (configured) return configured;
+  const javaHome =
+    process.env.MCFPP_JAVA_HOME ||
+    process.env.JDK25_HOME ||
+    process.env.JAVA_HOME;
   if (javaHome) {
     return path.join(
       javaHome,
@@ -53,169 +52,200 @@ function getJavaPath(): string {
       process.platform === "win32" ? "java.exe" : "java",
     );
   }
-
-  // 交由 PATH 解析；若 PATH 中也没有 java，会在实际运行时报出明确错误
   return "java";
 }
 
-/**
- *
- * 检查提供的 Java 可执行文件路径是否可用，以及 Java 版本是否 >= 21。
- *
- * 检查失败时显示错误信息。
- *
- * @param javaPath Java 可执行文件路径
- * @returns 布尔值
- */
-function isJavaUsable(javaPath: string): boolean {
-  const result = spawnSync(javaPath, ["-version"], {
-    // "java -version" 的版本信息输出在 stderr，需捕获用于解析版本号
-    stdio: ["ignore", "ignore", "pipe"],
-    windowsHide: true,
-    timeout: 10_000, // 防止进程挂起时无限阻塞扩展宿主
+export async function isJavaUsable(javaPath: string): Promise<boolean> {
+  let message: string;
+  try {
+    const { stdout, stderr } = await promisify(execFile)(
+      javaPath,
+      ["-version"],
+      {
+        timeout: 10_000,
+        windowsHide: true,
+      },
+    );
+    const match = /\bversion\s+"(\d+)(?:\.(\d+))?/.exec(stderr + stdout);
+    const version = match && Number(match[1] === "1" ? match[2] : match[1]);
+    if (version && version >= 25) return true;
+    message = version
+      ? `MCFPP 需要 Java 25 或更高版本，当前为 Java ${version}。`
+      : "MCFPP 无法读取 Java 版本，请检查可执行文件路径。";
+  } catch (error) {
+    message = `MCFPP 无法运行 Java（${javaPath}）：${error instanceof Error ? error.message : error}`;
+  }
+  void vscode.window.showErrorMessage(message, "打开设置").then((choice) => {
+    if (choice)
+      void vscode.commands.executeCommand(
+        "workbench.action.openSettings",
+        "mcfpp.java.executablePath",
+      );
   });
-
-  // 启动失败（路径不存在、无权限等）不会抛异常，而是写入 result.error
-  if (result.error) {
-    showJavaConfigError(
-      `MCFPP 扩展无法启动 Java（${result.error.message}），请检查 Java 可执行文件位置。`,
-    );
-    return false;
-  }
-
-  if (result.status !== 0) {
-    const reason =
-      result.status === null
-        ? `进程被信号 ${result.signal ?? "unknown"} 终止`
-        : `退出码 ${result.status}`;
-    showJavaConfigError(
-      `MCFPP 扩展检测 Java 可用性失败（${reason}），请检查 Java 可执行文件位置。`,
-    );
-    return false;
-  }
-
-  // 解析版本号，如 'openjdk version "21.0.8"'，旧式格式如 'java version "1.8.0_442"'
-  const versionText = result.stderr?.toString() ?? "";
-  const match = /version "(\d+)(?:\.(\d+))?/.exec(versionText);
-  let major = match ? Number.parseInt(match[1], 10) : Number.NaN;
-  if (major === 1 && match?.[2]) {
-    // 兼容旧版本号方案：1.8.x 实际为 Java 8
-    major = Number.parseInt(match[2], 10);
-  }
-
-  if (Number.isNaN(major)) {
-    showJavaConfigError(
-      "MCFPP 扩展无法解析 Java 版本，请检查 Java 可执行文件位置。",
-    );
-    return false;
-  }
-
-  if (major < 25) {
-    showJavaConfigError(
-      `MCFPP 语言服务器需要 Java 25 及以上，当前为 Java ${major}，请设置正确的 Java 可执行文件位置。`,
-    );
-    return false;
-  }
-
-  return true;
+  return false;
 }
 
-/**
- *
- * 启动语言服务器
- */
-function startLanguageServer(javaPath: string, jarPath: string) {
-  // jar 缺失时提前给出明确提示，避免语言客户端晦涩的启动失败
-  if (!fs.existsSync(jarPath)) {
-    vscode.window.showErrorMessage(
-      `MCFPP 扩展未找到语言服务器 jar（${jarPath}），请重新安装扩展。`,
+export async function startLanguageServer(
+  context: vscode.ExtensionContext,
+  javaPath: string,
+): Promise<void> {
+  const jar = context.asAbsolutePath(
+    path.join("server", "mcfpp-language-server.jar"),
+  );
+  if (!existsSync(jar)) {
+    void vscode.window.showErrorMessage(
+      `MCFPP 未找到随扩展分发的语言服务器：${jar}`,
     );
     return;
   }
-
-  // 构建参数并拉起服务
-  const serverOptions: ServerOptions = {
-    run: { command: javaPath, args: ["-jar", jarPath] },
-    debug: { command: javaPath, args: ["-jar", jarPath, "--verbose"] },
-  };
-  const clientOptions: LanguageClientOptions = {
+  const highlight = registerCommandHighlighting(context);
+  const fileEvents = [
+    "**/*.mcfpp",
+    "**/*.mcfunction",
+    "**/*.json",
+    "**/*.mclib",
+    "**/*.jar",
+    "**/*.zip",
+    "**/mcfpp.toml",
+    "**/mcfpp.lock",
+    "**/mcfpp-mni.lock",
+  ].map((pattern) => vscode.workspace.createFileSystemWatcher(pattern));
+  context.subscriptions.push(...fileEvents);
+  const options: LanguageClientOptions = {
     documentSelector: [{ scheme: "file", language: "mcfpp" }],
-    outputChannelName: "MCFPP Language Server",
+    synchronize: { configurationSection: "mcfpp", fileEvents },
     middleware: {
-      provideHover: enhanceHover,
+      provideDocumentFormattingEdits,
+      provideCompletionItem: async (
+        document,
+        position,
+        context,
+        token,
+        next,
+      ) => {
+        const result = await next(document, position, context, token);
+        if (!result || token.isCancellationRequested) return result;
+        const line = document.lineAt(position.line).text;
+        if (!/\.\s*[\w]*$/u.test(line.slice(0, position.character)))
+          return result;
+        const items = Array.isArray(result) ? result : result.items;
+        const matches = items.filter(
+          (item) =>
+            (typeof item.label === "string" ? item.label : item.label.label) ===
+            passengerName,
+        );
+        if (matches.length !== 1) return result;
+        const item = matches[0];
+        // Compiled library members can shadow the LSP's synthetic context member.
+        if (
+          item.detail?.replace(/\s/g, "") !== passengerSignature ||
+          item.textEdit ||
+          (item.insertText !== undefined && item.insertText !== passengerName)
+        )
+          return result;
+        const end = document.getWordRangeAtPosition(position)?.end ?? position;
+        if (/^\s*[(\{]/.test(document.getText().slice(document.offsetAt(end))))
+          return result;
+        item.insertText = new vscode.SnippetString(
+          "tryFirstPassenger({ slot -> ${1:false} }) { slot ->\n    $0\n}",
+        );
+        return result;
+      },
+      provideRenameEdits: async (document, position, newName, token, next) => {
+        const edit = await next(document, position, newName, token);
+        if (edit && !token.isCancellationRequested)
+          await augmentCallbackRename(document, edit, newName);
+        return edit;
+      },
+      provideHover: async (document, position, token, next) => {
+        const hover = await next(document, position, token);
+        if (token.isCancellationRequested) return hover;
+        const range = document.getWordRangeAtPosition(position);
+        const extra =
+          range && getMoreHoverMarkdownText(document.getText(range));
+        if (!extra) return hover;
+        return new vscode.Hover(
+          [...(hover?.contents ?? []), extra],
+          hover?.range ?? range,
+        );
+      },
+      provideDocumentSemanticTokens: async (document, token, next) =>
+        highlight(document, undefined, token, await next(document, token)),
+      provideDocumentRangeSemanticTokens: async (
+        document,
+        range,
+        token,
+        next,
+      ) =>
+        highlight(document, range, token, await next(document, range, token)),
     },
   };
-
-  const newClient = new LanguageClient(
+  const classPath = [
+    context.asAbsolutePath("out/java"),
+    context.asAbsolutePath("server/mcfpp-language-server.jar"),
+    context.asAbsolutePath("server/mcfpp-cli.jar"),
+  ].join(path.delimiter);
+  const executable = {
+    command: javaPath,
+    args: [] as string[],
+    transport: TransportKind.stdio,
+  };
+  const configure = async () => {
+    const active = vscode.window.activeTextEditor?.document.uri;
+    const scope =
+      active && vscode.workspace.getWorkspaceFolder(active)
+        ? active
+        : vscode.workspace.workspaceFolders?.[0]?.uri;
+    const api = await compilerApiArguments(context, scope);
+    executable.command = getJavaPath(scope);
+    executable.args = [...api, "-cp", classPath, "McfppVscodeServer"];
+  };
+  await configure();
+  const server = new LanguageClient(
     "mcfpp",
     "MCFPP Language Server",
-    serverOptions,
-    clientOptions,
+    executable,
+    options,
   );
-  client = newClient;
+  client = server;
+  const reload = async () => {
+    if (starting) return starting;
+    const work = (async () => {
+      await configure();
+      await server.restart();
+    })();
+    starting = work;
+    try {
+      await work;
+    } finally {
+      starting = undefined;
+    }
+  };
+  context.subscriptions.push(
+    vscode.commands.registerCommand("mcfpp.reloadApi", reload),
+  );
+  starting = client.start();
+  try {
+    await starting;
+  } finally {
+    starting = undefined;
+  }
 
-  // LanguageClient 构造后不会自动启动，必须显式调用 start()
-  void newClient
-    .start()
-    .then(() => {
-      console.info("MCFPP language server 启动成功！");
-    })
-    .catch((err: unknown) => {
-      console.error("MCFPP language server 启动失败：", err);
-      vscode.window.showErrorMessage(
-        `MCFPP 语言服务器启动失败：${err instanceof Error ? err.message : String(err)}`,
-      );
-    });
+  context.subscriptions.push(registerMniJavaBridge());
+  context.subscriptions.push(
+    registerImportFix((uri, name, namespace) =>
+      requestResource("mcfpp/importCandidates", { uri, name, namespace }),
+    ),
+  );
+  registerVersionBranches(context, (document) =>
+    requestResource("mcfpp/inactiveRanges", {
+      uri: document.uri.toString(),
+      text: document.getText(),
+    }),
+  );
 }
 
-async function stopLanguageServer(): Promise<void> {
-  if (client) {
-    await client.stop();
-    client = null;
-    console.info("MCFPP language server 已关闭。");
-  }
+export async function stopLanguageServer(): Promise<void> {
+  if (client) await client.dispose();
+  client = undefined;
 }
-
-/**
- *
- * 增强 MCFPP 语言服务器返回的悬停提示。
- *
- * 所有参数与中间件 provideHover 一致。
- *
- * @see HoverMiddleware
- *
- * @param document
- * @param position
- * @param token
- * @param next
- * @returns
- */
-async function enhanceHover(
-  document: vscode.TextDocument,
-  position: vscode.Position,
-  token: vscode.CancellationToken,
-  next: ProvideHoverSignature,
-): Promise<vscode.Hover> {
-  let hover = await next(document, position, token);
-  const extra = new vscode.MarkdownString();
-
-  // 与已有内容分割，除非 LSP 未返回悬停内容
-  if (hover) {
-    hover = enhanceDocComment(hover);
-    extra.appendMarkdown("\n---\n");
-  }
-  // 根据选中文本内容获取增强的扩展提示
-  const wordRange = document.getWordRangeAtPosition(position);
-  const word = wordRange ? document.getText(wordRange) : "";
-  const enhanceExtra = getMoreHoverMarkdownText(word, extra);
-
-  if (!hover) {
-    const fallbackHover = new vscode.Hover(extra);
-    return fallbackHover;
-  } else {
-    hover.contents = [...hover.contents, enhanceExtra];
-    return hover;
-  }
-}
-
-export { getJavaPath, isJavaUsable, startLanguageServer, stopLanguageServer };
