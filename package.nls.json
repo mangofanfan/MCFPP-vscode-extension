@@ -1,6 +1,5 @@
 {
   "mcfpp.command.testJavaExecutable.title": "Check Java Runtime",
-  "mcfpp.command.createSimpleDatepackTemplate.title": "Create Simple Datapack Project",
   "mcfpp.project.create.title": "New Project",
   "mcfpp.project.new.title": "New MCFPP Project…",
   "mcfpp.projects.welcome": "Open a folder containing mcfpp.toml or create a project.\n[Create MCFPP Project](command:mcfpp.project.new)",

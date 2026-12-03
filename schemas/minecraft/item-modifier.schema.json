@@ -14,19 +14,44 @@
         "function": {
           "type": "string",
           "enum": [
-            "minecraft:apply_bonus", "minecraft:copy_components", "minecraft:copy_custom_data",
-            "minecraft:copy_name", "minecraft:copy_state", "minecraft:enchant_randomly",
-            "minecraft:enchant_with_levels", "minecraft:exploration_map", "minecraft:explosion_decay",
-            "minecraft:fill_player_head", "minecraft:filtered", "minecraft:furnace_smelt",
-            "minecraft:limit_count", "minecraft:modify_contents", "minecraft:reference",
-            "minecraft:sequence", "minecraft:set_attributes", "minecraft:set_banner_pattern",
-            "minecraft:set_components", "minecraft:set_contents", "minecraft:set_count",
-            "minecraft:set_custom_data", "minecraft:set_custom_model_data", "minecraft:set_damage",
-            "minecraft:set_enchantments", "minecraft:set_firework_explosion", "minecraft:set_fireworks",
-            "minecraft:set_instrument", "minecraft:set_item", "minecraft:set_loot_table",
-            "minecraft:set_lore", "minecraft:set_name", "minecraft:set_ominous_bottle_amplifier",
-            "minecraft:set_potion", "minecraft:set_stew_effect", "minecraft:set_writable_book_pages",
-            "minecraft:set_written_book_pages", "minecraft:toggle_tooltips"
+            "minecraft:apply_bonus",
+            "minecraft:copy_components",
+            "minecraft:copy_custom_data",
+            "minecraft:copy_name",
+            "minecraft:copy_state",
+            "minecraft:enchant_randomly",
+            "minecraft:enchant_with_levels",
+            "minecraft:exploration_map",
+            "minecraft:explosion_decay",
+            "minecraft:fill_player_head",
+            "minecraft:filtered",
+            "minecraft:furnace_smelt",
+            "minecraft:limit_count",
+            "minecraft:modify_contents",
+            "minecraft:reference",
+            "minecraft:sequence",
+            "minecraft:set_attributes",
+            "minecraft:set_banner_pattern",
+            "minecraft:set_components",
+            "minecraft:set_contents",
+            "minecraft:set_count",
+            "minecraft:set_custom_data",
+            "minecraft:set_custom_model_data",
+            "minecraft:set_damage",
+            "minecraft:set_enchantments",
+            "minecraft:set_firework_explosion",
+            "minecraft:set_fireworks",
+            "minecraft:set_instrument",
+            "minecraft:set_item",
+            "minecraft:set_loot_table",
+            "minecraft:set_lore",
+            "minecraft:set_name",
+            "minecraft:set_ominous_bottle_amplifier",
+            "minecraft:set_potion",
+            "minecraft:set_stew_effect",
+            "minecraft:set_writable_book_pages",
+            "minecraft:set_written_book_pages",
+            "minecraft:toggle_tooltips"
           ]
         },
         "conditions": { "type": "array", "items": { "type": "object" } },
@@ -36,10 +61,21 @@
         "item": { "type": "string" },
         "component": { "type": "string" },
         "components": { "type": "object" },
-        "name": { "oneOf": [{ "type": "string" }, { "type": "object" }, { "type": "array" }] },
-        "entity": { "enum": ["this", "attacker", "direct_attacker", "attacking_player"] },
+        "name": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "object" },
+            { "type": "array" }
+          ]
+        },
+        "entity": {
+          "enum": ["this", "attacker", "direct_attacker", "attacking_player"]
+        },
         "modifier": { "type": "string" },
-        "functions": { "type": "array", "items": { "$ref": "#/$defs/function" } }
+        "functions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/function" }
+        }
       },
       "additionalProperties": true
     }

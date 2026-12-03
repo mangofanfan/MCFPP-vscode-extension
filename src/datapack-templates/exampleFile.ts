@@ -1,5 +1,5 @@
 /** 默认 .vscode/settings.json 文件内容 */
-export function vscodeSettingsJson(options: {compilerPath: string}) {
+export function vscodeSettingsJson(options: { compilerPath: string }) {
   return JSON.stringify(
     { "mcfpp.compiler.path": options.compilerPath },
     null,

@@ -1,5 +1,4 @@
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
 import * as path from "node:path";
 import { promisify } from "node:util";
 import * as vscode from "vscode";
@@ -70,18 +69,25 @@ export async function isJavaUsable(javaPath: string): Promise<boolean> {
     const version = match && Number(match[1] === "1" ? match[2] : match[1]);
     if (version && version >= 25) return true;
     message = version
-      ? `MCFPP 需要 Java 25 或更高版本，当前为 Java ${version}。`
-      : "MCFPP 无法读取 Java 版本，请检查可执行文件路径。";
+      ? vscode.l10n.t(
+          "MCFPP Extension need Java version 25 or above. Java {0} in use now.",
+          version,
+        )
+      : vscode.l10n.t("MCFPP Extension cannot detect Java version.");
   } catch (error) {
-    message = `MCFPP 无法运行 Java（${javaPath}）：${error instanceof Error ? error.message : error}`;
+    message =
+      vscode.l10n.t("MCFPP Extension cannot execute Java（{0}）: ", javaPath) +
+      (error instanceof Error ? error.message : error);
   }
-  void vscode.window.showErrorMessage(message, "打开设置").then((choice) => {
-    if (choice)
-      void vscode.commands.executeCommand(
-        "workbench.action.openSettings",
-        "mcfpp.java.executablePath",
-      );
-  });
+  void vscode.window
+    .showErrorMessage(message, vscode.l10n.t("Settings"))
+    .then((choice) => {
+      if (choice)
+        void vscode.commands.executeCommand(
+          "workbench.action.openSettings",
+          "mcfpp.java.executablePath",
+        );
+    });
   return false;
 }
 
@@ -89,15 +95,6 @@ export async function startLanguageServer(
   context: vscode.ExtensionContext,
   javaPath: string,
 ): Promise<void> {
-  const jar = context.asAbsolutePath(
-    path.join("server", "mcfpp-language-server.jar"),
-  );
-  if (!existsSync(jar)) {
-    void vscode.window.showErrorMessage(
-      `MCFPP 未找到随扩展分发的语言服务器：${jar}`,
-    );
-    return;
-  }
   const highlight = registerCommandHighlighting(context);
   const fileEvents = [
     "**/*.mcfpp",
@@ -139,12 +136,11 @@ export async function startLanguageServer(
         // Compiled library members can shadow the LSP's synthetic context member.
         if (
           item.detail?.replace(/\s/g, "") !== passengerSignature ||
-          item.textEdit ||
           (item.insertText !== undefined && item.insertText !== passengerName)
         )
           return result;
         const end = document.getWordRangeAtPosition(position)?.end ?? position;
-        if (/^\s*[(\{]/.test(document.getText().slice(document.offsetAt(end))))
+        if (/^\s*[({]/.test(document.getText().slice(document.offsetAt(end))))
           return result;
         item.insertText = new vscode.SnippetString(
           "tryFirstPassenger({ slot -> ${1:false} }) { slot ->\n    $0\n}",

@@ -16,5 +16,5 @@
 
 ## 反馈
 
-* [VS Code 扩展 MCFPP](https://github.com/mangofanfan/MCFPP-vscode-extension)
-* [MCFPP](https://github.com/MinecraftFunctionPlusPlus/MCFPP)。
+- [VS Code 扩展 MCFPP](https://github.com/mangofanfan/MCFPP-vscode-extension)
+- [MCFPP](https://github.com/MinecraftFunctionPlusPlus/MCFPP)。

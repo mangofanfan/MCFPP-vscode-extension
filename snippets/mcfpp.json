@@ -1,11 +1,7 @@
 {
   "Function": {
     "prefix": "fn",
-    "body": [
-      "func ${1:name}(${2}) {",
-      "    $0",
-      "}"
-    ]
+    "body": ["func ${1:name}(${2}) {", "    $0", "}"]
   },
   "MNI function": {
     "prefix": "nfn",
@@ -15,35 +11,18 @@
   },
   "Data template": {
     "prefix": "data",
-    "body": [
-      "data ${1:Name} {",
-      "    $0",
-      "}"
-    ]
+    "body": ["data ${1:Name} {", "    $0", "}"]
   },
   "Entity template": {
     "prefix": "entity",
-    "body": [
-      "entity ${1:Name}: ${2:BlockDisplay} {",
-      "    $0",
-      "}"
-    ]
+    "body": ["entity ${1:Name}: ${2:BlockDisplay} {", "    $0", "}"]
   },
   "Test": {
     "prefix": "test",
-    "body": [
-      "@Test",
-      "func ${1:example}() {",
-      "    $0",
-      "}"
-    ]
+    "body": ["@Test", "func ${1:example}() {", "    $0", "}"]
   },
   "Version condition": {
     "prefix": "#if",
-    "body": [
-      "#if MC >= ${1:26.3}",
-      "$0",
-      "#endif"
-    ]
+    "body": ["#if MC >= ${1:26.3}", "$0", "#endif"]
   }
 }

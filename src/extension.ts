@@ -1,4 +1,3 @@
-import * as fs from "node:fs/promises";
 import * as vscode from "vscode";
 import {
   getJavaPath,
@@ -18,10 +17,10 @@ export async function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand(
       "mcfpp.command.testJavaExecutable",
       async () => {
-        const java = getJavaPath();
-        if (await isJavaUsable(java))
-          vscode.window.showInformationMessage(
-            "MCFPP found Java 25 or newer at " + java,
+        const javaPath = getJavaPath();
+        if (await isJavaUsable(javaPath))
+          void vscode.window.showInformationMessage(
+            vscode.l10n.t("MCFPP found Java 25 or newer at {0} .", javaPath),
           );
       },
     ),
@@ -38,7 +37,8 @@ export async function activate(context: vscode.ExtensionContext) {
       await startLanguageServer(context, java);
     } catch (error) {
       void vscode.window.showErrorMessage(
-        "MCFPP language server failed to start: " + String(error),
+        vscode.l10n.t("MCFPP language server failed to start: ") +
+          String(error),
       );
     }
   }

@@ -14,13 +14,14 @@ The extension documentation is available [here](https://mango.js.cn/docs/mcfpp-v
 
 ## Features
 
-* ✅ Basic syntax highlighting based on TextMate
-* ✅ Built-in language server
-* ✅ Brief guides for MCFPP language keywords
-* ✅ Project template based on command-line compilation
-* ❕ More intelligent features
+- ✅ Basic syntax highlighting based on TextMate
+- ✅ Built-in language server
+- ✅ Brief guides for MCFPP language keywords
+- ✅ Project template based on command-line compilation
+- ❕ More intelligent features
 
 ---
+
 1. Basic syntax highlighting
 
 ![Basic syntax highlighting](/images/code-highlight.png)

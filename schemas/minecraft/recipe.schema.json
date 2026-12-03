@@ -8,20 +8,35 @@
     "type": {
       "type": "string",
       "enum": [
-        "minecraft:blasting", "minecraft:campfire_cooking", "minecraft:crafting_shaped",
-        "minecraft:crafting_shapeless", "minecraft:crafting_special_armordye",
-        "minecraft:crafting_special_bannerduplicate", "minecraft:crafting_special_bookcloning",
-        "minecraft:crafting_special_firework_rocket", "minecraft:crafting_special_firework_star",
-        "minecraft:crafting_special_firework_star_fade", "minecraft:crafting_special_mapcloning",
-        "minecraft:crafting_special_mapextending", "minecraft:crafting_special_repairitem",
-        "minecraft:crafting_special_shielddecoration", "minecraft:crafting_special_shulkerboxcoloring",
-        "minecraft:crafting_special_suspiciousstew", "minecraft:crafting_special_tippedarrow",
-        "minecraft:smelting", "minecraft:smithing_transform", "minecraft:smithing_trim",
-        "minecraft:smoking", "minecraft:stonecutting", "minecraft:transmute"
+        "minecraft:blasting",
+        "minecraft:campfire_cooking",
+        "minecraft:crafting_shaped",
+        "minecraft:crafting_shapeless",
+        "minecraft:crafting_special_armordye",
+        "minecraft:crafting_special_bannerduplicate",
+        "minecraft:crafting_special_bookcloning",
+        "minecraft:crafting_special_firework_rocket",
+        "minecraft:crafting_special_firework_star",
+        "minecraft:crafting_special_firework_star_fade",
+        "minecraft:crafting_special_mapcloning",
+        "minecraft:crafting_special_mapextending",
+        "minecraft:crafting_special_repairitem",
+        "minecraft:crafting_special_shielddecoration",
+        "minecraft:crafting_special_shulkerboxcoloring",
+        "minecraft:crafting_special_suspiciousstew",
+        "minecraft:crafting_special_tippedarrow",
+        "minecraft:smelting",
+        "minecraft:smithing_transform",
+        "minecraft:smithing_trim",
+        "minecraft:smoking",
+        "minecraft:stonecutting",
+        "minecraft:transmute"
       ]
     },
     "group": { "type": "string" },
-    "category": { "enum": ["building", "equipment", "misc", "redstone", "food", "blocks"] },
+    "category": {
+      "enum": ["building", "equipment", "misc", "redstone", "food", "blocks"]
+    },
     "show_notification": { "type": "boolean", "default": true },
     "pattern": {
       "type": "array",
@@ -29,8 +44,15 @@
       "minItems": 1,
       "maxItems": 3
     },
-    "key": { "type": "object", "additionalProperties": { "$ref": "#/$defs/ingredient" } },
-    "ingredients": { "type": "array", "items": { "$ref": "#/$defs/ingredient" }, "minItems": 1 },
+    "key": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/ingredient" }
+    },
+    "ingredients": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ingredient" },
+      "minItems": 1
+    },
     "ingredient": { "$ref": "#/$defs/ingredient" },
     "base": { "$ref": "#/$defs/ingredient" },
     "addition": { "$ref": "#/$defs/ingredient" },

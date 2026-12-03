@@ -70,11 +70,6 @@
         "category": "MCFPP"
       },
       {
-        "command": "mcfpp.command.createSimpleDatepackTemplate",
-        "title": "%mcfpp.command.createSimpleDatepackTemplate.title%",
-        "category": "MCFPP"
-      },
-      {
         "command": "mcfpp.project.create",
         "title": "%mcfpp.project.create.title%",
         "category": "MCFPP"
@@ -250,27 +245,6 @@
     },
     "problemMatchers": [
       {
-        "name": "mcfpp",
-        "owner": "mcfpp",
-        "fileLocation": [
-          "relative",
-          "${workspaceFolder}"
-        ],
-        "pattern": [
-          {
-            "regexp": "",
-            "file": 2,
-            "severity": 1
-          },
-          {
-            "regexp": "^(.+)$",
-            "message": 1
-          },
-          {
-            "regexp": "^(\\d).*$",
-            "line": 1
-          }
-        ],
         "name": "mcfpp-check",
         "owner": "mcfpp-check",
         "fileLocation": "absolute",
@@ -519,7 +493,7 @@
             "type": "string",
             "description": "编译目标：datapack.json 或其他合法的 MCFPP 项目配置文件（json）"
           }
-        }
+        },
         "label": "MCFPP",
         "languages": [
           "mcfpp"
@@ -578,13 +552,16 @@
   "devDependencies": {
     "@types/node": "^26.4.0",
     "@types/vscode": "^1.120.0",
+    "prettier": "^3.10.1",
     "typescript": "^7.0.2"
   },
   "scripts": {
     "vscode:prepublish": "node server/toolchain.mjs --verify && npm run compile",
+    "l10n:extract": "npx @vscode/l10n-dev export --outDir ./l10n ./src",
     "compile": "tsc -p ./ && node src/resources/build.mjs",
     "watch": "tsc -watch -p ./",
     "sync-tools": "node scripts/sync-tools.mjs",
+    "format": "prettier --write .",
     "test:host": "node test/run.cjs"
   },
   "galleryBanner": {
@@ -592,10 +569,9 @@
     "theme": "dark"
   },
   "dependencies": {
-    "jsonc-parser": "^3.3.1",
-    "prettier": "^3.6.2",
-    "smol-toml": "^1.9.1",
     "compressing": "^2.1.5",
+    "jsonc-parser": "^3.3.1",
+    "smol-toml": "^1.9.1",
     "vscode-languageclient": "^10.1.1"
   },
   "activationEvents": [

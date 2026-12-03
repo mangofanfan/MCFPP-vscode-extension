@@ -25,5 +25,11 @@
   "Resource Pack": "资源包",
   "Show Pack on Disk": "在文件管理器中显示包",
   "Create Project…": "创建项目…",
-  "Open a folder containing mcfpp.toml or create an MCFPP project.": "打开含有 mcfpp.toml 的文件夹，或创建 MCFPP 项目。"
+  "Open a folder containing mcfpp.toml or create an MCFPP project.": "打开含有 mcfpp.toml 的文件夹，或创建 MCFPP 项目。",
+  "MCFPP Extension need Java version 25 or above. Java {0} in use now.": "MCFPP 扩展需要 Java 25 或更高版本。当前为 Java {0} 。",
+  "MCFPP Extension cannot detect Java version.": "MCFPP 扩展无法获取 Java 版本。",
+  "MCFPP Extension cannot execute Java（{0}）: ": "MCFPP 扩展无法运行 Java（{0}）: ",
+  "Settings": "设置",
+  "MCFPP found Java 25 or newer at {0} .": "MCFPP 发现 25 或更新版本的 Java 于 {0} 。",
+  "MCFPP language server failed to start: ": "MCFPP 语言服务器启动失败："
 }
