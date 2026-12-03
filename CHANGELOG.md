@@ -1,20 +1,13 @@
 # Change Log
 
-All notable changes to the "mcfpp" extension will be documented in this file.
+All notable changes to the "mcfpp-vscode-extension" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [0.5.0]
+## [0.6.0]
 
-- Early support for MCFPP version 0.1.0
-  - Rewrite the download function of MCFPP executable. Now will download it into the global cache of extension, instead of the `.mcfpp` in workspace
-  - Update mcfpp language server version to 0.6.3
-
----
-
-- 对 MCFPP 0.1.0 版本的早期支持
-  - 重新实现了 MCFPP 可执行文件的下载功能，现在将 MCFPP 下载至扩展的全局缓存，而非工作区 `.mcfpp` 目录中
-  - 更新 MCFPP 语言服务器版本至 0.6.3
+- 在 @Alumopper 的帮助（重构）下，尽快适配了 MCFPP 0.1.0 并与 JetBrains IDEA 插件实现功能对齐
+- 现在扩展内会捆绑 `mcfpp-language-server.jar` `mcfpp-cli.jar` 和 `datapack-sandbox-cli.jar`，捆绑过程在构建阶段完成
 
 ## [0.4.0]
 
