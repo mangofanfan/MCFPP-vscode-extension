@@ -6,7 +6,7 @@ const serverTypes = [
   "namespace", "type", "class", "enum", "interface", "struct", "typeParameter", "parameter",
   "variable", "property", "enumMember", "event", "function", "method", "macro", "keyword", "modifier",
   "comment", "string", "number", "regexp", "operator", "decorator", "error", "escape", "literal",
-  "resourceLocation", "vector", "mniFunction",
+  "resourceLocation", "vector", "mniFunction", "smartCast",
 ];
 const serverModifiers = [
   "declaration", "definition", "readonly", "static", "deprecated", "abstract", "async",

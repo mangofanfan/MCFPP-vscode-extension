@@ -12,7 +12,7 @@ interface EntryIndex {
   schema: number;
   pack: string;
   version: string;
-  functions: Record<string, { name: string; entry: boolean }>;
+  entrypoints: Record<string, string>;
 }
 interface TestCase {
   id: string;
@@ -48,10 +48,9 @@ async function load<T>(file: string): Promise<T> {
 }
 
 function resolveEntry(index: EntryIndex, id: string) {
-  const entries = Object.entries(index.functions).filter(([key, entry]) =>
-    entry.entry && (key === id || key.split(":")[0] + ":" + entry.name === id));
-  if (entries.length !== 1) throw new Error("Expected one top-level function without parameters for " + id);
-  return entries[0][0];
+  const entry = Object.hasOwn(index.entrypoints, id) ? index.entrypoints[id] : undefined;
+  if (!entry) throw new Error("This build does not expose an @Run function named " + id + ".");
+  return entry;
 }
 
 async function exists(file: string) {
@@ -103,7 +102,7 @@ export async function executeEntry(context: vscode.ExtensionContext, root: vscod
   }
   const file = render ? path.join(indexRoot, "preview", "mcfpp.render.json") : path.join(indexRoot, "mcfpp.run.json");
   const index = await load<EntryIndex>(file);
-  if (index.schema !== 1) throw new Error("Unsupported MCFPP entry metadata in " + file);
+  if (index.schema !== 2) throw new Error("Unsupported MCFPP entry metadata in " + file);
   if (tests) {
     const discovery = await load<{ tests: TestCase[] }>(path.join(testDirectory, "discovery.json"));
     const selected = discovery.tests.find(test => test.id === id);
@@ -117,11 +116,11 @@ export async function executeEntry(context: vscode.ExtensionContext, root: vscod
 
   const java = runtime.java || (path.basename(cli.command).match(/^java(?:\.exe)?$/i) ? cli.command : "java");
   const javaArgs = ["--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow", "-Dfile.encoding=UTF-8", "-jar", runtime.jar];
-  const wrapper = sequence.flatMap(entry => [
+  const wrapper = sequence.flatMap(entry => tests ? [
     "data modify storage mcfpp:system stack_frame prepend value {}",
     "function " + entry,
     "data remove storage mcfpp:system stack_frame[0]",
-  ]);
+  ] : ["function " + entry]);
   const tempRoot = path.resolve(os.tmpdir());
   const session = await fs.mkdtemp(path.join(tempRoot, "mcfpp-viewport-"));
   try {

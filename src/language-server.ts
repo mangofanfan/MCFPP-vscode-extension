@@ -12,15 +12,18 @@ import { registerMniJavaBridge } from "./editor/mniJavaBridge";
 import { getMoreHoverMarkdownText } from "./more-hover";
 import { provideDocumentFormattingEdits } from "./tooling/editor";
 import { augmentCallbackRename } from "./resources";
+import { registerShaders } from "./editor/shaders";
 
 let client: LanguageClient | undefined;
 let starting: Promise<void> | undefined;
 const passengerName = "tryFirstPassenger";
 const passengerSignature = "tryFirstPassenger(predicate:(RelationContext)->bool,action:(RelationContext)->void):bool";
 
-export async function requestResource<T>(method: string, params: unknown): Promise<T | undefined> {
+export async function requestResource<T>(method: string, params: unknown, token?: vscode.CancellationToken): Promise<T | undefined> {
   await starting;
-  if (client?.isRunning()) return client.sendRequest<T>(method, params);
+  if (client?.isRunning() && !token?.isCancellationRequested) {
+    return token ? client.sendRequest<T>(method, params, token) : client.sendRequest<T>(method, params);
+  }
   return undefined;
 }
 
@@ -55,7 +58,9 @@ export async function isJavaUsable(javaPath: string): Promise<boolean> {
   return false;
 }
 
-export async function startLanguageServer(context: vscode.ExtensionContext, javaPath: string): Promise<void> {
+export async function startLanguageServer(
+  context: vscode.ExtensionContext, javaPath: string, refreshEditorFeatures: () => void
+): Promise<void> {
   const jar = context.asAbsolutePath(path.join("server", "mcfpp-language-server.jar"));
   if (!existsSync(jar)) {
     void vscode.window.showErrorMessage(`MCFPP 未找到随扩展分发的语言服务器：${jar}`);
@@ -70,6 +75,10 @@ export async function startLanguageServer(context: vscode.ExtensionContext, java
     documentSelector: [{ scheme: "file", language: "mcfpp" }],
     synchronize: { configurationSection: "mcfpp", fileEvents },
     middleware: {
+      handleDiagnostics: (uri, diagnostics, next) => {
+        next(uri, diagnostics);
+        refreshEditorFeatures();
+      },
       provideDocumentFormattingEdits,
       provideCompletionItem: async (document, position, context, token, next) => {
         const result = await next(document, position, context, token);
@@ -129,7 +138,10 @@ export async function startLanguageServer(context: vscode.ExtensionContext, java
       await server.restart();
     })();
     starting = work;
-    try { await work; } finally { starting = undefined; }
+    try {
+      await work;
+      refreshEditorFeatures();
+    } finally { starting = undefined; }
   };
   context.subscriptions.push(vscode.commands.registerCommand("mcfpp.reloadApi", reload));
   starting = client.start();
@@ -138,8 +150,10 @@ export async function startLanguageServer(context: vscode.ExtensionContext, java
   } finally {
     starting = undefined;
   }
+  refreshEditorFeatures();
 
   context.subscriptions.push(registerMniJavaBridge());
+  registerShaders(context);
   context.subscriptions.push(registerImportFix((uri, name, namespace) =>
     requestResource("mcfpp/importCandidates", { uri, name, namespace })));
   registerVersionBranches(context, document => requestResource("mcfpp/inactiveRanges", {

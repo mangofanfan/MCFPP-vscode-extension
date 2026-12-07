@@ -1,6 +1,6 @@
 import { doc } from 'prettier';
 import { tokenize } from './lexer.mjs';
-import { formattingContext } from './format-context.mjs';
+import { formattingContext, separateEnumMembers } from './format-context.mjs';
 
 // Docs, groups and literal lines follow Prettier's public builder contract:
 // https://github.com/prettier/prettier/blob/main/commands.md
@@ -161,7 +161,12 @@ export function printMCFPP(ast, options) {
     return [literal(ast.source), /\r?\n$/.test(ast.source) ? '' : literalline];
   }
   const rows = [[]];
-  const context = formattingContext(ast.tokens);
+  let context = formattingContext(ast.tokens);
+  const normalized = separateEnumMembers(ast.source, ast.tokens, context.generic);
+  if (normalized !== ast.source) {
+    ast = parseMCFPP(normalized);
+    context = formattingContext(ast.tokens);
+  }
   for (const token of ast.tokens) {
     if (token.kind === 'newline') rows.push([]);
     else if (token.kind !== 'whitespace') rows.at(-1).push(token);

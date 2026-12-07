@@ -1,4 +1,5 @@
 {
+  "mcfpp.shader.minecraftClient.description": "可选的 Minecraft 客户端 JAR 或游戏目录，用于打开原版着色器源码。客户端版本需与资源包目标版本一致。",
   "mcfpp.command.testJavaExecutable.title": "检查 Java 运行时",
   "mcfpp.command.createSimpleDatepackTemplate.title": "创建简单数据包工程",
   "mcfpp.project.create.title": "创建工程",

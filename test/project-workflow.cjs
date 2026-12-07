@@ -37,15 +37,15 @@ async function annotations(root) {
   const path = "src/main/mcfpp/registered.mcfpp";
   const uri = await write(root, path, [
     "import tools.checks:Validate as Check",
-    '@Check("registered")',
+    '@Check("registered", "version")',
     "data Verified {}",
     "",
     "data Container {",
-    '    @Name("display", "version")',
+    "    @DataOnly",
     "    var value: int",
     "}",
     'func effect(@Resource("effect") id: string) {}',
-    '@Name("misplaced")',
+    "@DataOnly",
     "func misplaced() {}",
     "",
   ].join("\n"));
@@ -63,21 +63,21 @@ async function annotations(root) {
   });
   const kind = await list('"effect"', 3);
   assert.ok(kind.some(item => label(item) === "effect"), "Resource kind completion");
-  const sig = await command("vscode.executeSignatureHelpProvider", uri, pos('"version"', 2));
-  assert.ok(sig.signatures[sig.activeSignature].label.includes("version: string"));
-  assert.equal(sig.activeParameter, 1);
   const diagnostics = () => vscode.languages.getDiagnostics(uri).map(item => item.message);
   await until("diagnostic for unknown annotation", () => diagnostics().some(message => /Unknown annotation '@Check'/.test(message)));
   const provider = await write(root, "src/main/kotlin/tools/Validator.kt", "package tools\nclass Validator\n");
   await write(root, ".mcfpp/annotations.json", JSON.stringify([{
     namespace: "tools.checks", name: "Validate", targets: ["NAMED_DATA"],
-    signatures: [[{name: "message", type: "string"}]], provider: "tools.Validator",
+    signatures: [[{name: "message", type: "string"}, {name: "version", type: "string"}]], provider: "tools.Validator",
     sourceFile: "tools/Validator.kt", sourceMember: "Validator",
   }]));
   await until("watched catalog completion", async () => (await list("@Check", 3)).some(item => label(item) === "@Check"));
+  const sig = await command("vscode.executeSignatureHelpProvider", uri, pos('"version"', 2));
+  assert.ok(sig.signatures[sig.activeSignature].label.includes("version: string"));
+  assert.equal(sig.activeParameter, 1);
   await until("catalog-driven diagnostics refresh", () =>
     !diagnostics().some(message => /Unknown annotation '@Check'/.test(message))
-      && diagnostics().some(message => message.includes("@Name is not allowed")));
+      && diagnostics().some(message => message.includes("@DataOnly is not allowed")));
   await command("mcfpp.reloadApi");
   const locations = await until("go to annotation provider", async () => {
     const result = await command("vscode.executeDefinitionProvider", uri, pos("@Check", 2));

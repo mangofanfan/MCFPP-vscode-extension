@@ -2,7 +2,7 @@
   "name": "mcfpp",
   "displayName": "MCFPP",
   "description": "MCFPP editing, project builds, tests and debugging for Minecraft datapacks.",
-  "version": "0.6.0",
+  "version": "0.6.2",
   "publisher": "MangoFanFanW",
   "icon": "images/MCFPP-icon.png",
   "main": "./out/extension.js",
@@ -46,6 +46,11 @@
           ".mcfunction"
         ],
         "configuration": "./mcfunction-configuration.json"
+      },
+      {
+        "id": "mcfpp-shader",
+        "aliases": ["Minecraft Shader"],
+        "configuration": "./shader-configuration.json"
       }
     ],
     "grammars": [
@@ -61,6 +66,11 @@
         "language": "mcfunction",
         "scopeName": "source.mcfunction",
         "path": "./syntaxes/mcfunction.tmLanguage.json"
+      },
+      {
+        "language": "mcfpp-shader",
+        "scopeName": "source.glsl.mcfpp",
+        "path": "./syntaxes/shader.tmLanguage.json"
       }
     ],
     "commands": [
@@ -207,6 +217,12 @@
           "description": "Java 25 or newer executable used by the MCFPP toolchain.",
           "scope": "resource"
         },
+        "mcfpp.shader.minecraftClient": {
+          "type": "string",
+          "default": "",
+          "description": "%mcfpp.shader.minecraftClient.description%",
+          "scope": "resource"
+        },
         "mcfpp.compiler.path": {
           "type": "string",
           "default": "",
@@ -298,6 +314,9 @@
       }
     ],
     "configurationDefaults": {
+      "[mcfpp-shader]": {
+        "editor.semanticHighlighting.enabled": true
+      },
       "[mcfpp]": {
         "editor.semanticHighlighting.enabled": true,
         "editor.formatOnSave": true
@@ -311,6 +330,11 @@
         "id": "mniFunction",
         "superType": "function",
         "description": "MCFPP native MNI function"
+      },
+      {
+        "id": "smartCast",
+        "superType": "variable",
+        "description": "MCFPP variable with a narrowed type"
       }
     ],
     "semanticTokenScopes": [
@@ -441,6 +465,10 @@
       {
         "language": "mcfpp",
         "path": "./snippets/mcfpp.json"
+      },
+      {
+        "language": "mcfpp-shader",
+        "path": "./snippets/minecraft-shader.json"
       }
     ],
     "views": {
@@ -568,6 +596,7 @@
     "vscode-languageclient": "^10.1.1"
   },
   "activationEvents": [
+    "onStartupFinished",
     "onLanguage:mcfpp",
     "onLanguage:mcfunction",
     "workspaceContains:**/mcfpp.toml",

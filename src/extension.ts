@@ -14,13 +14,18 @@ export async function activate(context: vscode.ExtensionContext) {
   }));
   registerProjectWorkflows(context);
   registerTesting(context);
-  registerDebugger(context);
+  const refreshRunLenses = registerDebugger(context);
   registerMinecraft(context);
-  registerResources(context);
+  const refreshResourceDiagnostics = registerResources(context);
   activateTooling(context);
   const java = getJavaPath();
   if (await isJavaUsable(java)) {
-    try { await startLanguageServer(context, java); }
+    try {
+      await startLanguageServer(context, java, () => {
+        refreshResourceDiagnostics();
+        refreshRunLenses();
+      });
+    }
     catch (error) { void vscode.window.showErrorMessage("MCFPP language server failed to start: " + String(error)); }
   }
 }

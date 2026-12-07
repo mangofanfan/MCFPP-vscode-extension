@@ -1,4 +1,4 @@
-// Usage after compiling: node test/run.cjs /path/to/Code[.exe] [--project-workflow]
+// Usage after compiling: node test/run.cjs /path/to/Code[.exe] [--project-workflow|--shaders]
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
@@ -9,12 +9,13 @@ async function main() {
   if (!executable) throw new Error("Supply the installed VS Code executable as the first argument.");
   const extension = path.resolve(__dirname, "..");
   const projectWorkflow = process.argv.includes("--project-workflow");
+  const shaders = process.argv.includes("--shaders");
   const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "mcfpp-vscode-"));
   const project = path.join(scratch, "demo");
   const profile = path.join(scratch, "profile");
   const report = path.join(scratch, "result.json");
   console.log("MCFPP extension host workspace:", scratch);
-  if (projectWorkflow) {
+  if (projectWorkflow || shaders) {
     // Start in an empty folder so the test can exercise the New Project entry point.
     await fs.mkdir(project);
   } else {
@@ -39,8 +40,8 @@ async function main() {
   }));
   const args = ["--user-data-dir", profile, "--extensions-dir", path.join(scratch, "extensions"),
     "--disable-updates", "--disable-workspace-trust", "--skip-welcome", "--skip-release-notes",
-    "--extensionDevelopmentPath=" + extension, "--extensionTestsPath=" + path.join(__dirname, projectWorkflow ? "project-workflow.cjs" : "suite.cjs"),
-    ...process.argv.slice(3).filter(arg => arg !== "--project-workflow"), project];
+    "--extensionDevelopmentPath=" + extension, "--extensionTestsPath=" + path.join(__dirname, shaders ? "shaders.cjs" : projectWorkflow ? "project-workflow.cjs" : "suite.cjs"),
+    ...process.argv.slice(3).filter(arg => arg !== "--project-workflow" && arg !== "--shaders"), project];
   const child = spawn(executable, args, {stdio: "inherit", env: {...process.env, MCFPP_HOST_RESULT: report}});
   let launchError;
   child.once("error", error => { launchError = error; });

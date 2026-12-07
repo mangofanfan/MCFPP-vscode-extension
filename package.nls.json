@@ -1,4 +1,5 @@
 {
+  "mcfpp.shader.minecraftClient.description": "Optional Minecraft client JAR or game directory used to open vanilla shader sources. The selected client must match the pack's target version.",
   "mcfpp.command.testJavaExecutable.title": "Check Java Runtime",
   "mcfpp.command.createSimpleDatepackTemplate.title": "Create Simple Datapack Project",
   "mcfpp.project.create.title": "New Project",

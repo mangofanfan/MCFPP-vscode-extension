@@ -5,7 +5,7 @@ break continue return static extends native concrete final public protected priv
 override abstract impl const external import inline object data func enum
 operator typealias out in constructor new global var get set namespace vec int entity
 bool byte short long float double selector string text nbt any void list ImmutableList
-map dict Type ByteArray IntArray LongArray ScoreRef NBTRef true false null`.split(/\s+/));
+map dict Type ByteArray IntArray LongArray ScoreRef NBTRef NBTView true false null`.split(/\s+/));
 const operators = ['...', '++', '--', '&&', '||', '+=', '-=', '*=', '/=', '%=',
   '=>', '->', '..', '::', '?.', '?:', '!!', '<=', '>=', '!=', '==', '~='];
 const opening = new Map([['(', ')'], ['[', ']'], ['{', '}']]);
@@ -15,6 +15,12 @@ const identifierPart = /[\p{L}\p{Nd}_]/u;
 const numeric = /(?:0x[0-9a-fA-F]+[bBsSlL]?|[0-9]+[bBsSlL]|[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?[fFdD]?)/y;
 // RelativeValue permits IntConstant or FloatConstant, not every NBT suffix.
 const relativeNumeric = /(?:0x[0-9a-fA-F]+|[0-9]+\.[0-9]+(?:[eE][+-]?[0-9]+)?[fF]?|[0-9]+[fF]?)/y;
+
+function escapedIdentifierEnd(source, start) {
+  let end = start + 1;
+  while (end < source.length && !"`\r\n\0".includes(source[end])) end++;
+  return end;
+}
 
 /**
  * Preserve every UTF-16 code unit in contiguous, nonempty tokens. Strings and
@@ -115,6 +121,10 @@ export function tokenize(source) {
         if (state === 'code') {
           if (text.startsWith('"""', cursor)) { state = 'multiline'; cursor += 2; }
           else if (text.startsWith('//', cursor)) break;
+          else if (text[cursor] === '`') {
+            const end = escapedIdentifierEnd(text, cursor);
+            cursor = text[end] === '`' ? end : end - 1;
+          }
           else if (text[cursor] === '"') state = 'double';
           else if (text[cursor] === "'") state = 'single';
         } else if (state === 'single' && text[cursor] === "'") state = 'code';
@@ -242,6 +252,15 @@ export function tokenize(source) {
       } else if (char === '"' || char === "'") {
         quoted();
         emit('string', start, visible);
+      } else if (char === '`') {
+        index = escapedIdentifierEnd(source, start);
+        const closed = source[index] === '`';
+        const nonempty = index > start + 1;
+        if (closed) index++;
+        if (!closed || !nonempty) {
+          report('syntax/invalid-escaped-identifier', 'Expected a nonempty identifier enclosed in backticks on one line.', start, index);
+        }
+        emit(closed && nonempty ? 'identifier' : 'unknown', start, visible);
       } else if (char === '/' && source[index + 1] !== '=' && atLineStart()) {
         index++;
         command();

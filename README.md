@@ -62,6 +62,10 @@ A Java 21 or newer runtime is required to run the language server.
 
 The extension provides the `mcfpp.java.executablePath` configuration key to specify the Java runtime, and it will also try to locate the Java path from environment variables.
 
+### Resource pack shaders
+
+Open a pack containing `pack.mcmeta` or the assets directory of an MCFPP project. Vertex, fragment and include files provide GLSL highlighting, diagnostics, completion and Khronos reference documentation. Post effect JSON supports field and resource completion. Minecraft versions 1.21.8, 26.1, 26.2 and 26.3 have offline lookup for vanilla shader resources. To open original sources from a custom game installation, set `mcfpp.shader.minecraftClient` to the matching Minecraft client JAR or game directory.
+
 ## AI?
 
 We have found a few traces of AI thinking in this project, along with plenty of human cursing.

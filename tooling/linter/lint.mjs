@@ -71,7 +71,7 @@ function sameProtectedText(before, after) {
   return JSON.stringify(protectedText(before)) === JSON.stringify(protectedText(after));
 }
 
-export function importSignature(tokens) {
+function importSignature(tokens) {
   let cursor = 0;
   const identifier = token => token?.kind === 'identifier' && /^[\p{L}_][\p{L}\p{Nd}_]*$/u.test(token.text);
   const segment = token => identifier(token) || token?.text === 'entity';
@@ -81,28 +81,17 @@ export function importSignature(tokens) {
     if (!segment(tokens[cursor++])) return null;
   }
   if (tokens[cursor++]?.text !== ':') return null;
-  if (tokens[cursor]?.text === '*') {
-    cursor++;
-  } else {
-    if (!identifier(tokens[cursor]) && tokens[cursor]?.text !== 'map') return null;
-    cursor++;
-    while (tokens[cursor]?.text === '.') {
-      cursor++;
-      if (!identifier(tokens[cursor++])) return null;
-    }
-  }
-  let signature = tokens.slice(1, cursor).map(token => token.text).join('');
+  if (!(identifier(tokens[cursor]) || tokens[cursor]?.text === '*')) return null;
+  cursor++;
   if (tokens[cursor]?.text === 'as') {
     cursor++;
-    if (!identifier(tokens[cursor])) return null;
-    signature += ' as ' + tokens[cursor++].text;
+    if (!identifier(tokens[cursor++])) return null;
   }
   if (tokens[cursor]?.text === 'from') {
     cursor++;
-    if (!identifier(tokens[cursor])) return null;
-    signature += ' from ' + tokens[cursor++].text;
+    if (!identifier(tokens[cursor++])) return null;
   }
-  return cursor === tokens.length ? signature : null;
+  return cursor === tokens.length ? JSON.stringify(tokens.map(token => token.text)) : null;
 }
 
 /**

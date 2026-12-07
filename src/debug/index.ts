@@ -1,7 +1,7 @@
 import * as path from "node:path";
-import { readFile } from "node:fs/promises";
 import * as vscode from "vscode";
-import { findProjectRoot, readProjectModel } from "../projectModel";
+import { requestResource } from "../language-server";
+import { findProjectRoot } from "../projectModel";
 import { resolveCompiler } from "../projectRuntime";
 import { executeEntry } from "./run";
 import { resolveSandbox } from "./runtime";
@@ -87,52 +87,16 @@ function registerLaunch(context: vscode.ExtensionContext) {
   );
 }
 
-function inferredNamespace(sourcePath: string, base: string, file: string): string {
-  const suffix = path.relative(sourcePath, path.dirname(file)).split(path.sep).join(".");
-  if (!suffix || suffix.startsWith("..") || path.isAbsolute(suffix)) return base;
-  const normalized = Array.from(suffix, (char, i) => {
-    if (/^[a-z0-9_.-]$/u.test(char)) return char;
-    if (/^[A-Z]$/u.test(char)) return (i ? "_" : "") + char.toLowerCase();
-    return "u" + char.codePointAt(0)!.toString(16);
-  }).join("");
-  return base + "." + normalized;
-}
-
 async function provideLenses(document: vscode.TextDocument, token: vscode.CancellationToken) {
-  const root = await findProjectRoot(document.uri);
-  if (!root || token.isCancellationRequested) return [];
-  const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
-    "vscode.executeDocumentSymbolProvider", document.uri);
-  const testDir = path.join(root.fsPath, "src", "test", "mcfpp");
-  const relative = path.relative(testDir, document.uri.fsPath);
-  const test = !relative.startsWith("..") && !path.isAbsolute(relative);
-  let namespace = symbols?.find(item => item.kind === vscode.SymbolKind.Namespace)?.name;
-  if (!namespace) {
-    const model = await readProjectModel(root);
-    if (model) namespace = inferredNamespace(test ? testDir : model.sourcePath, model.namespace, document.uri.fsPath);
-    else {
-      try {
-        const { parse } = await import("smol-toml");
-        const manifest = parse(await readFile(path.join(root.fsPath, "mcfpp.toml"), "utf8"));
-        const source = path.resolve(root.fsPath, String(manifest.root ?? ""), String(manifest.sourcePath ?? "src/main/mcfpp"));
-        namespace = inferredNamespace(test ? testDir : source, String(manifest.namespace ?? path.basename(root.fsPath)), document.uri.fsPath);
-      } catch { return []; }
-    }
-  }
-  if (!namespace || token.isCancellationRequested) return [];
+  const entries = await requestResource<Array<{ id: string; range: vscode.Range; test: boolean }>>(
+    "mcfpp/runnables", { uri: document.uri.toString() }, token);
+  if (!entries || token.isCancellationRequested) return [];
   const result: vscode.CodeLens[] = [];
-  for (const symbol of symbols || []) {
-    if (symbol.kind !== vscode.SymbolKind.Function || !symbol.selectionRange) continue;
-    const declaration = document.getText(new vscode.Range(symbol.selectionRange.end, symbol.range.end));
-    if (!/^\s*\(\s*\)\s*(?::\s*[\w.]+\s*)?\{/u.test(declaration)) continue;
-    if (test) {
-      const before = document.getText(new vscode.Range(new vscode.Position(0, 0), symbol.selectionRange.start));
-      const block = before.slice(before.lastIndexOf("}") + 1);
-      if (!/^\s*@(?:mcfpp\.test:)?Test\b/mu.test(block)) continue;
-    }
-    const id = namespace + ":" + symbol.name;
+  for (const {id, range, test} of entries) {
+    const start = new vscode.Position(range.start.line, range.start.character);
+    const end = new vscode.Position(range.end.line, range.end.character);
     function add(title: string, command: string) {
-      result.push(new vscode.CodeLens(symbol.selectionRange, { title, command, arguments: [document.uri, id] }));
+      result.push(new vscode.CodeLens(new vscode.Range(start, end), { title, command, arguments: [document.uri, id] }));
     }
     if (test) add("Render test", "mcfpp.renderTest");
     else {
@@ -177,4 +141,5 @@ export function registerDebugger(context: vscode.ExtensionContext) {
   register("mcfpp.debugTest", "test", "debug");
   register("mcfpp.renderFunction", "function", "render");
   register("mcfpp.renderTest", "test", "render");
+  return () => lenses.fire();
 }

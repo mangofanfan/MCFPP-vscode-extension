@@ -56,9 +56,10 @@ async function resourceIndex(root: vscode.Uri) {
     throw error;
   }
 }
-async function callbacks(index: Index) {
+async function callbacks(index: Index, document?: vscode.TextDocument) {
   return await requestResource<Target[]>('mcfpp/resourceCallbacks', {
     source: index.source, namespace: index.namespace, entrypoints: index.entrypoints,
+    document: document?.languageId === 'mcfpp' ? document.uri.toString() : undefined,
   }) ?? [];
 }
 function query(uri: vscode.Uri, text: string, index: Index) {
@@ -76,9 +77,9 @@ async function scope(document: vscode.TextDocument) {
   if (root && index) return { root, index };
   return undefined;
 }
-async function symbols(index: Index, kind: string) {
+async function symbols(index: Index, kind: string, document?: vscode.TextDocument) {
   if (kind !== 'function' && kind !== 'callback') return index.targets;
-  const generated = await callbacks(index);
+  const generated = await callbacks(index, document);
   const generatedIds = new Set(generated.filter(t => t.key.kind === 'function').map(t => t.key.id));
   return [...index.targets.filter(t => !t.dependency || t.key.kind !== 'function' || !generatedIds.has(t.key.id)), ...generated];
 }
@@ -185,7 +186,7 @@ export function registerResources(context: vscode.ExtensionContext) {
       const references = await refs(doc, index);
       const definition = await owner(doc.uri, index);
       const needFunctions = definition?.kind === 'function' || references.some(r => ['function', 'callback'].includes(r.key.kind));
-      const targets = needFunctions ? await symbols(index, 'function') : index.targets;
+      const targets = needFunctions ? await symbols(index, 'function', doc) : index.targets;
       const ids = new Set(targets.map(t => t.key.kind + ':' + t.key.id));
       const namespaces = new Set([index.namespace, ...targets.map(t => t.key.id.split(':')[0])]);
       for (const builtin of ['load', 'tick', 'init']) ids.add('function:' + index.namespace + ':' + builtin);
@@ -287,4 +288,5 @@ export function registerResources(context: vscode.ExtensionContext) {
       timers.clear();
     } });
   refresh();
+  return refresh;
 }
