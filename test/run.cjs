@@ -27,7 +27,11 @@ async function main() {
       "    return value + value", "}", "", "func main() {", "    print(doubleValue(3))", "}", "",
     ].join("\n"));
     await fs.writeFile(path.join(project, "src/test/mcfpp/math.mcfpp"), [
-      "namespace demo", "", "import mcfpp.test:*", "", "@Test", "func doublesInput() {",
+      "namespace demo", "", "import mcfpp.test:*", "",
+      'const world: TestWorld = { players: [{ name: "MCFPPTest", position: [2, 64, 3] }] }',
+      "data TestPlayer { var name: string; var position: list<int> }",
+      "data TestWorld { var players: list<TestPlayer> }",
+      "@Test(world)", "func doublesInput() {",
       "    assertEquals(6, doubleValue(3))", "}", "", '@Disabled("example")', "@Test", "func skippedExample() {}", "",
     ].join("\n"));
   }

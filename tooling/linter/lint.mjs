@@ -71,7 +71,7 @@ function sameProtectedText(before, after) {
   return JSON.stringify(protectedText(before)) === JSON.stringify(protectedText(after));
 }
 
-function importSignature(tokens) {
+export function importSignature(tokens) {
   let cursor = 0;
   const identifier = token => token?.kind === 'identifier' && /^[\p{L}_][\p{L}\p{Nd}_]*$/u.test(token.text);
   const segment = token => identifier(token) || token?.text === 'entity';

@@ -129,6 +129,8 @@ exports.run = async function () {
     record("Resolved the active ZIP overlay, refreshed its definition after replacing the archive and removed it after editing the manifest.");
     await require("./editor-completion.cjs")(root, until);
     record("Applied the cross-namespace import quick fix and checked the passenger member completion snippet.");
+    await require("./source-inspections.cjs")(root, until, capture);
+    record("Displayed unused source diagnostics, applied two Quick Fixes and preserved an invalid document when formatting.");
     await fs.writeFile(report, JSON.stringify({checks}));
   } catch (error) {
     await fs.writeFile(report, JSON.stringify({checks, error: String(error.stack || error)}));

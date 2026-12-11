@@ -21,7 +21,9 @@ const linterSources = await readdir(resolve(linter, "src"), { withFileTypes: tru
 await Promise.all(linterSources.filter(entry => entry.isFile() && entry.name.endsWith(".mjs"))
   .map(async entry => {
     const source = await readFile(resolve(linter, "src", entry.name), "utf8");
-    await writeFile(resolve(root, "tooling/linter", entry.name), source.trimEnd() + "\n");
+    const bundled = entry.name === "lint.mjs"
+      ? source.replace(/^function importSignature\(/m, "export function importSignature(") : source;
+    await writeFile(resolve(root, "tooling/linter", entry.name), bundled.trimEnd() + "\n");
   }));
 await copyFile(resolve(linter, "package.json"), resolve(root, "tooling/linter/package.json"));
 console.log("Synchronized CLI, language server, linter and Datapack Sandbox.");

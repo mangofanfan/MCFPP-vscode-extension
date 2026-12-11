@@ -14,13 +14,10 @@ The extension documentation is available [here](https://mango.js.cn/mcfpp/vscode
 
 ## Features
 
-* ✅ Basic syntax highlighting based on TextMate
-* ✅ Built-in language server
-* ✅ Brief guides for MCFPP language keywords
-* ❕ Project templates
-  * ✅ Simple project template based on command-line compilation
-  * ❕ Complex project template based on Gradle
-* ❕ More intelligent features
+* MCFPP completion, signature help, documentation, navigation, rename and semantic diagnostics from the shared language server.
+* Formatting on save, unused import and declaration diagnostics, and Quick Fixes to remove imports or create missing declarations.
+* CLI and Kotlin MNI project templates, dependency synchronization, Build, Dump IR, Test Explorer and source debugging.
+* Minecraft command completion, data pack and resource pack navigation, JSON schemas, shader editing, and Datapack Sandbox previews.
 
 ---
 1. Basic syntax highlighting
@@ -37,30 +34,13 @@ The extension documentation is available [here](https://mango.js.cn/mcfpp/vscode
 
 ## Notes
 
-The extension ships an 80 MB MCFPP language server, which results in a large package size. There is currently no workaround for this — sorry for the inconvenience.
-
-After cloning this project, install the dependencies and press F5 to launch the VS Code debug host.
-
-### Basic Highlighting
-
-This project uses `mcfpp.tmLanguage.yaml` as the source file for writing TextMate rules, which is then compiled into `mcfpp.tmLanguage.json` via `js-yaml` for VS Code to read.
-
-After modifying the source file, use the following command to update the output.
-
-```bash
-npm run syntaxes
-
-# Or, if you prefer
-npx js-yaml syntaxes/mcfpp.tmLanguage.yaml > syntaxes/mcfpp.tmLanguage.json
-```
+The extension requires Java 25 or newer. Set `mcfpp.java.executablePath` to choose a Java runtime. Use `editor.formatOnSave` for formatting on save, `mcfpp.format.safeFixes` for Linter fixes before formatting, and `mcfpp.lint.enabled` for live Linter diagnostics.
 
 ### Language Server
 
 The language server is located **[here](https://github.com/Alumopper/mcfpp-language-support/)**. This extension ships an `mcfpp-language-server.jar` built from it.
 
-A Java 21 or newer runtime is required to run the language server.
-
-The extension provides the `mcfpp.java.executablePath` configuration key to specify the Java runtime, and it will also try to locate the Java path from environment variables.
+To run from source, build `shadowJar` in the companion language server checkout. In this extension run `npm ci`, `npm run sync-tools`, and `npm run compile`, then press F5.
 
 ### Resource pack shaders
 

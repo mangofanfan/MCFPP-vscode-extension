@@ -1,4 +1,6 @@
 {
+  "mcfpp.format.safeFixes.description": "在格式化前应用 MCFPP Linter 的安全修复。",
+  "mcfpp.deploy.directory.description": "在构建或导出 IR 任务成功后复制数据包。相对路径以项目目录为基准。",
   "mcfpp.shader.minecraftClient.description": "可选的 Minecraft 客户端 JAR 或游戏目录，用于打开原版着色器源码。客户端版本需与资源包目标版本一致。",
   "mcfpp.command.testJavaExecutable.title": "检查 Java 运行时",
   "mcfpp.command.createSimpleDatepackTemplate.title": "创建简单数据包工程",

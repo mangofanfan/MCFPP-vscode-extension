@@ -19,6 +19,7 @@ interface TestCase {
   disabled?: string | null;
   before: string[];
   function: string;
+  worldFixtures?: unknown[];
 }
 
 async function runProcess(root: vscode.Uri, title: string, command: string, args: string[], env: NodeJS.ProcessEnv, echo = true) {
@@ -95,6 +96,7 @@ export async function executeEntry(context: vscode.ExtensionContext, root: vscod
   const code = await compiler(tests ? "Test " + id : "Build " + id, args);
   if (code === undefined || (code !== 0 && !tests)) return false;
   let sequence: string[];
+  let fixtures: unknown[] = [];
   const indexRoot = tests ? path.join(testDirectory, "compiled") : model.targetPath;
   if (tests) {
     const report = await fs.stat(resultPath).catch(() => undefined);
@@ -112,6 +114,7 @@ export async function executeEntry(context: vscode.ExtensionContext, root: vscod
       return false;
     }
     sequence = [...selected.before, selected.function];
+    fixtures = selected.worldFixtures ?? [{ players: [{ name: "MCFPPTest", position: [0, 64, 0] }] }];
   } else sequence = [resolveEntry(index, id)];
 
   const java = runtime.java || (path.basename(cli.command).match(/^java(?:\.exe)?$/i) ? cli.command : "java");
@@ -134,12 +137,19 @@ export async function executeEntry(context: vscode.ExtensionContext, root: vscod
     }
     const filename = path.join(pack, "data", "mcfpp_render", "function", "entry.mcfunction");
     await fs.mkdir(path.dirname(filename), { recursive: true });
-    if (tests) wrapper.unshift("tp MCFPPTest 0 64 0", "scoreboard objectives add mcfpp_test dummy", "scoreboard players set #failures mcfpp_test 0");
+    if (tests) wrapper.unshift("scoreboard objectives add mcfpp_test dummy", "scoreboard players set #failures mcfpp_test 0");
     await fs.writeFile(filename, wrapper.join("\n") + "\n", { flag: "wx" });
     const exportsPath = path.join(model.targetPath, "render", "exports");
     await fs.mkdir(exportsPath, { recursive: true });
     const options = ["viewport", "--version", index.version, "--pack", pack, "--function", "mcfpp_render:entry",
       "--input-player", tests ? "MCFPPTest" : "MCFPPPreview", "--export-directory", exportsPath];
+    if (fixtures.length) options.push("--autoplay");
+    if (fixtures.length > 1) options.push("--camera-player", "MCFPPTest");
+    for (const [position, fixture] of fixtures.entries()) {
+      const fixturePath = path.join(session, `world-${position}.json`);
+      await fs.writeFile(fixturePath, JSON.stringify(fixture));
+      options.push("--world-fixture", fixturePath);
+    }
     const previewResources = path.join(path.dirname(index.pack), model.name + "-resources");
     const resources = await exists(path.join(previewResources, "pack.mcmeta")) ? previewResources : model.resourcepackPath;
     if (await exists(path.join(resources, "pack.mcmeta"))) {
@@ -149,8 +159,8 @@ export async function executeEntry(context: vscode.ExtensionContext, root: vscod
     const settings = vscode.workspace.getConfiguration("mcfpp", root);
     const assets = settings.get<string>("render.minecraftAssets")?.trim();
     if (assets) options.push("--minecraft-assets", path.resolve(root.fsPath, assets));
-    for (const extra of settings.get<string[]>("render.resourcePacks", [])) {
-      options.push("--resource-pack", path.resolve(root.fsPath, extra));
+    for (const packPath of settings.get<string[]>("render.resourcePacks", [])) {
+      if (packPath.trim()) options.push("--resource-pack", path.resolve(root.fsPath, packPath.trim()));
     }
     const renderCode = await runProcess(root, "Render " + id, java, [...javaArgs, ...options], cli.env);
     return renderCode === 0 && code === 0;

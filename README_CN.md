@@ -16,13 +16,10 @@
 
 ## 功能
 
-* ✅ 基于 TextMate 的基础语法高亮
-* ✅ 内嵌语言服务器
-* ✅ MCFPP 语言关键字的简短指南
-* ❕ 项目模板
-  * ✅ 基于命令行编译的简单项目模板
-  * ❕ 基于 Gradle 的复杂项目模板
-* ❕ 更多智能功能
+* 通过共用语言服务器提供 MCFPP 补全、参数提示、文档、导航、重命名和语义诊断。
+* 保存格式化、未使用导入和声明诊断，以及删除导入、创建缺失声明等快速修复。
+* CLI 和 Kotlin MNI 项目模板、依赖同步、构建、导出 IR、测试资源管理器及源码调试。
+* Minecraft 命令补全、数据包和资源包导航、JSON Schema、着色器编辑和 Datapack Sandbox 预览。
 
 ---
 1. 基础语法高亮
@@ -39,32 +36,14 @@
 
 ## 说明
 
-扩展内包含大小为 80M 的 MCFPP 语言服务器，这会导致打包大小较大。目前没有相应的解决方法，请见谅。
-
-克隆此项目后，安装依赖，按下键盘上的 F5 以启动 VS Code 调试主机。
-
-### 基础高亮
-
-本项目使用 `mcfpp.tmLanguage.yaml` 作为编写 TextMate 规则的源文件，然后通过 `js-yaml` 生成供
-VS Code 读取的 `mcfpp.tmLanguage.json` 文件。
-
-修改源文件后，使用以下命令更新产物。
-
-```bash
-npm run syntaxes
-
-# 或者如果你高兴的话
-npx js-yaml syntaxes/mcfpp.tmLanguage.yaml > syntaxes/mcfpp.tmLanguage.json
-```
+扩展需要 Java 25 或更高版本。通过 `mcfpp.java.executablePath` 指定 Java 运行时。使用 `editor.formatOnSave` 控制保存格式化，使用 `mcfpp.format.safeFixes` 控制格式化前的 Linter 安全修复，使用 `mcfpp.lint.enabled` 控制实时 Linter 诊断。
 
 ### 语言服务器
 
 语言服务器位于 **[这里](https://github.com/Alumopper/mcfpp-language-support/)**。本扩展包含一个从此处构建得到的
 mcfpp-language-server.jar。
 
-运行语言服务器需要 Java 21 及以上的运行时。
-
-扩展提供 `mcfpp.java.executablePath` 配置键来指定 Java 运行时，也会尝试从环境变量查找 Java 路径。
+从源码启动时，先在语言服务器工程构建 `shadowJar`。在本扩展目录运行 `npm ci`、`npm run sync-tools` 和 `npm run compile`，再按 F5。
 
 ## AI？
 

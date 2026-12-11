@@ -241,11 +241,17 @@
           "scope": "resource",
           "description": "Show MCFPP Linter diagnostics and safe fixes."
         },
+        "mcfpp.format.safeFixes": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "%mcfpp.format.safeFixes.description%"
+        },
         "mcfpp.deploy.directory": {
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Copy a successfully built data pack to this Minecraft datapacks folder. Relative paths resolve from the project."
+          "description": "%mcfpp.deploy.directory.description%"
         },
         "mcfpp.render.minecraftAssets": {
           "type": "string",

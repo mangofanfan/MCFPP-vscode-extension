@@ -16,8 +16,6 @@ import { registerShaders } from "./editor/shaders";
 
 let client: LanguageClient | undefined;
 let starting: Promise<void> | undefined;
-const passengerName = "tryFirstPassenger";
-const passengerSignature = "tryFirstPassenger(predicate:(RelationContext)->bool,action:(RelationContext)->void):bool";
 
 export async function requestResource<T>(method: string, params: unknown, token?: vscode.CancellationToken): Promise<T | undefined> {
   await starting;
@@ -59,7 +57,7 @@ export async function isJavaUsable(javaPath: string): Promise<boolean> {
 }
 
 export async function startLanguageServer(
-  context: vscode.ExtensionContext, javaPath: string, refreshEditorFeatures: () => void
+  context: vscode.ExtensionContext, javaPath: string, refreshEditorFeatures: (uri?: vscode.Uri) => void
 ): Promise<void> {
   const jar = context.asAbsolutePath(path.join("server", "mcfpp-language-server.jar"));
   if (!existsSync(jar)) {
@@ -77,26 +75,9 @@ export async function startLanguageServer(
     middleware: {
       handleDiagnostics: (uri, diagnostics, next) => {
         next(uri, diagnostics);
-        refreshEditorFeatures();
+        refreshEditorFeatures(uri);
       },
       provideDocumentFormattingEdits,
-      provideCompletionItem: async (document, position, context, token, next) => {
-        const result = await next(document, position, context, token);
-        if (!result || token.isCancellationRequested) return result;
-        const line = document.lineAt(position.line).text;
-        if (!/\.\s*[\w]*$/u.test(line.slice(0, position.character))) return result;
-        const items = Array.isArray(result) ? result : result.items;
-        const matches = items.filter(item => (typeof item.label === "string" ? item.label : item.label.label) === passengerName);
-        if (matches.length !== 1) return result;
-        const item = matches[0];
-        // Compiled library members can shadow the LSP's synthetic context member.
-        if (item.detail?.replace(/\s/g, "") !== passengerSignature || item.textEdit ||
-            (item.insertText !== undefined && item.insertText !== passengerName)) return result;
-        const end = document.getWordRangeAtPosition(position)?.end ?? position;
-        if (/^\s*[(\{]/.test(document.getText().slice(document.offsetAt(end)))) return result;
-        item.insertText = new vscode.SnippetString("tryFirstPassenger({ slot -> ${1:false} }) { slot ->\n    $0\n}");
-        return result;
-      },
       provideRenameEdits: async (document, position, newName, token, next) => {
         const edit = await next(document, position, newName, token);
         if (edit && !token.isCancellationRequested) await augmentCallbackRename(document, edit, newName);

@@ -20,7 +20,7 @@ import top.mcfpp.lsp.*;
 
 /** Adds compiler resource queries to the same LSP process and symbol index used by the editor. */
 public final class McfppVscodeServer {
-    private final MCFPPLanguageServer server = new MCFPPLanguageServer();
+    private final MCFPPLanguageServer server = new MCFPPLanguageServer(true);
     private static final Pattern SECTION = Pattern.compile("^\\s*\\[([^]]+)]\\s*(?:#.*)?$");
     private static final Pattern ENTRY = Pattern.compile("^\\s*[\"']([^\"']*)[\"']\\s*=\\s*[\"']([^\"']*)[\"']");
     private static final Range ORIGIN = new Range(new Position(0, 0), new Position(0, 0));

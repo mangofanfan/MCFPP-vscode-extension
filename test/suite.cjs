@@ -17,18 +17,24 @@ async function until(label, fn, timeout = 90000) {
   throw new Error("Timed out waiting for " + label + (lastError ? ": " + lastError.message : ""));
 }
 
-async function executeBuild(task) {
-  let listener, timer;
+async function executeTask(task) {
+  let processEnd, taskEnd, timer;
   try {
     const ended = new Promise((resolve, reject) => {
-      listener = vscode.tasks.onDidEndTaskProcess(e => {
-        if (e.execution.task.definition.type === "mcfpp" && e.execution.task.definition.command === "build") resolve(e.exitCode);
+      processEnd = vscode.tasks.onDidEndTaskProcess(e => {
+        if (e.execution.task.definition.type === "mcfpp" && e.execution.task.definition.command === task.definition.command) resolve(e.exitCode);
       });
-      timer = setTimeout(() => reject(new Error("VS Code build did not finish.")), 120000);
+      if (task.execution instanceof vscode.CustomExecution) {
+        taskEnd = vscode.tasks.onDidEndTask(e => {
+          if (e.execution.task.name === task.name) resolve(undefined);
+        });
+      }
+      timer = setTimeout(() => reject(new Error("VS Code task did not finish: " + task.name)), 120000);
     });
     await vscode.tasks.executeTask(task);
-    assert.equal(await ended, 0);
-  } finally { clearTimeout(timer); listener?.dispose(); }
+    const code = await ended;
+    if (code !== undefined || task.execution instanceof vscode.ProcessExecution) assert.equal(code, 0);
+  } finally { clearTimeout(timer); processEnd?.dispose(); taskEnd?.dispose(); }
 }
 
 exports.run = async function () {
@@ -100,9 +106,20 @@ exports.run = async function () {
     for (const name of ["build", "test", "dumpIr", "lint", "formatCheck", "install", "update", "sync"]) {
       assert.ok(tasks.some(t => t.definition.command === name), "Missing task " + name);
     }
-    await executeBuild(tasks.find(task => task.definition.command === "build"));
+    await executeTask(tasks.find(task => task.definition.command === "build"));
     await fs.access(path.join(root.fsPath, "build/demo/pack.mcmeta"));
     record("VS Code Build executed the bundled compiler and produced build/demo/pack.mcmeta.");
+    const deployment = vscode.workspace.getConfiguration("mcfpp", root);
+    await deployment.update("deploy.directory", "world/datapacks", vscode.ConfigurationTarget.WorkspaceFolder);
+    try {
+      const configured = await vscode.tasks.fetchTasks({type: "mcfpp"});
+      await executeTask(configured.find(task => task.definition.command === "dumpIr"));
+      await fs.access(path.join(root.fsPath, "build/ir/03-linked.ir"));
+      await fs.access(path.join(root.fsPath, "world/datapacks/demo/pack.mcmeta"));
+    } finally {
+      await deployment.update("deploy.directory", undefined, vscode.ConfigurationTarget.WorkspaceFolder);
+    }
+    record("Dump IR wrote the compiler's IR and deployed its data pack to a temporary world.");
     await vscode.commands.executeCommand("workbench.action.closePanel");
 
     await vscode.commands.executeCommand("workbench.view.extension.test");
@@ -115,6 +132,38 @@ exports.run = async function () {
     assert.equal(results.find(test => test.id === "demo:doublesInput")?.status, "passed");
     assert.equal(results.find(test => test.id === "demo:skippedExample")?.status, "skipped");
     record("Test Explorer discovered two cases, ran a passing assertion in DSB and reported a disabled case.");
+    if (process.env.MCFPP_HOST_RENDER) {
+      const testUri = vscode.Uri.joinPath(root, "src/test/mcfpp/math.mcfpp");
+      await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(testUri));
+      const lens = await until("Render CodeLens for @Test(world)", async () => {
+        const lenses = await vscode.commands.executeCommand("vscode.executeCodeLensProvider", testUri);
+        return lenses.find(item => item.command?.command === "mcfpp.renderTest" &&
+          item.command.arguments[1] === "demo:doublesInput");
+      });
+      let rendering;
+      const listener = vscode.tasks.onDidStartTask(event => {
+        if (event.execution.task.name === "Render demo:doublesInput") rendering = event.execution;
+      });
+      const result = vscode.commands.executeCommand(lens.command.command, ...lens.command.arguments);
+      result.then(undefined, () => {});
+      try {
+        await until("Datapack Sandbox viewport task", () => rendering);
+        const args = rendering.task.execution.args;
+        assert.ok(args.includes("--autoplay"));
+        assert.equal(args[args.indexOf("--camera-player") + 1], "MCFPPTest");
+        const fixtures = args.flatMap((value, index) => value === "--world-fixture" ? [args[index + 1]] : []);
+        const positions = await Promise.all(fixtures.map(async file =>
+          JSON.parse(await fs.readFile(file, "utf8")).players[0].position));
+        assert.deepEqual(positions, [[0, 64, 0], [2, 64, 3]]);
+        await delay(4000);
+        assert.ok(vscode.tasks.taskExecutions.includes(rendering), "Viewport closed before it could be inspected.");
+      } finally {
+        rendering?.terminate();
+        listener.dispose();
+      }
+      await result;
+      record("Started the Datapack Sandbox viewport with the selected test's world fixture and stopped it from VS Code.");
+    }
     if (process.env.MCFPP_HOST_CAPTURE) {
       await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, "src/test/mcfpp/math.mcfpp")));
       await vscode.commands.executeCommand("workbench.view.extension.test");
