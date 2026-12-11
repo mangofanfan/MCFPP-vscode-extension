@@ -32,6 +32,7 @@ const serverTypes = [
   "resourceLocation",
   "vector",
   "mniFunction",
+  "smartCast",
 ];
 const serverModifiers = [
   "declaration",

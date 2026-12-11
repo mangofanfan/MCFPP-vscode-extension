@@ -1,4 +1,7 @@
 {
+  "mcfpp.format.safeFixes.description": "Apply safe MCFPP Linter fixes before formatting.",
+  "mcfpp.deploy.directory.description": "Copy the data pack after a successful Build or Dump IR task. Relative paths resolve from the project.",
+  "mcfpp.shader.minecraftClient.description": "Optional Minecraft client JAR or game directory used to open vanilla shader sources. The selected client must match the pack's target version.",
   "mcfpp.command.testJavaExecutable.title": "Check Java Runtime",
   "mcfpp.project.create.title": "New Project",
   "mcfpp.project.new.title": "New MCFPP Project…",

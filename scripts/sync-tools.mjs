@@ -1,7 +1,14 @@
-import { copyFile, access } from "node:fs/promises";
+import {
+  copyFile,
+  access,
+  readFile,
+  readdir,
+  writeFile,
+} from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { format } from "prettier";
 
 console.log("Running scripts/sync-tools...");
 
@@ -12,6 +19,9 @@ const support = resolve(
 );
 const compiler = resolve(
   process.env.MCFPP_COMPILER_HOME || resolve(root, "../MCFPP"),
+);
+const linter = resolve(
+  process.env.MCFPP_LINTER_HOME || resolve(root, "../MCFPP-Linter"),
 );
 const lspJar = resolve(
   support,
@@ -39,4 +49,32 @@ const result = spawnSync(
 if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status ?? 1);
 await copyFile(sandboxJar, resolve(root, "server/datapack-sandbox-cli.jar"));
-console.log("Synchronized CLI, language server and Datapack Sandbox.");
+const linterSources = await readdir(resolve(linter, "src"), {
+  withFileTypes: true,
+});
+await Promise.all(
+  linterSources
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".mjs"))
+    .map(async (entry) => {
+      const source = await readFile(resolve(linter, "src", entry.name), "utf8");
+      const bundled =
+        entry.name === "lint.mjs"
+          ? source.replace(
+              /^(?:export )?function importSignature\(tokens\) \{[\s\S]*?^\}/m,
+              'import { importSignature } from "./import-signature.mjs";\nexport { importSignature };',
+            )
+          : source;
+      if (entry.name === "lint.mjs" && bundled === source) {
+        throw new Error(
+          "The linter import parser changed. Update its VS Code integration before syncing.",
+        );
+      }
+      const filepath = resolve(root, "tooling/linter", entry.name);
+      await writeFile(filepath, await format(bundled, { filepath }));
+    }),
+);
+await copyFile(
+  resolve(linter, "package.json"),
+  resolve(root, "tooling/linter/package.json"),
+);
+console.log("Synchronized CLI, language server, linter and Datapack Sandbox.");

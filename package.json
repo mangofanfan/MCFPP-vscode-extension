@@ -2,7 +2,7 @@
   "name": "mcfpp",
   "displayName": "MCFPP",
   "description": "MCFPP editing, project builds, tests and debugging for Minecraft datapacks.",
-  "version": "0.6.0",
+  "version": "0.6.2",
   "publisher": "MangoFanFanW",
   "icon": "images/MCFPP-icon.png",
   "main": "./out/extension.js",
@@ -46,6 +46,13 @@
           ".mcfunction"
         ],
         "configuration": "./mcfunction-configuration.json"
+      },
+      {
+        "id": "mcfpp-shader",
+        "aliases": [
+          "Minecraft Shader"
+        ],
+        "configuration": "./shader-configuration.json"
       }
     ],
     "grammars": [
@@ -61,6 +68,11 @@
         "language": "mcfunction",
         "scopeName": "source.mcfunction",
         "path": "./syntaxes/mcfunction.tmLanguage.json"
+      },
+      {
+        "language": "mcfpp-shader",
+        "scopeName": "source.glsl.mcfpp",
+        "path": "./syntaxes/shader.tmLanguage.json"
       }
     ],
     "commands": [
@@ -202,6 +214,12 @@
           "description": "Java 25 or newer executable used by the MCFPP toolchain.",
           "scope": "resource"
         },
+        "mcfpp.shader.minecraftClient": {
+          "type": "string",
+          "default": "",
+          "description": "%mcfpp.shader.minecraftClient.description%",
+          "scope": "resource"
+        },
         "mcfpp.compiler.path": {
           "type": "string",
           "default": "",
@@ -220,11 +238,17 @@
           "scope": "resource",
           "description": "Show MCFPP Linter diagnostics and safe fixes."
         },
+        "mcfpp.format.safeFixes": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "%mcfpp.format.safeFixes.description%"
+        },
         "mcfpp.deploy.directory": {
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Copy a successfully built data pack to this Minecraft datapacks folder. Relative paths resolve from the project."
+          "description": "%mcfpp.deploy.directory.description%"
         },
         "mcfpp.render.minecraftAssets": {
           "type": "string",
@@ -293,6 +317,9 @@
       }
     ],
     "configurationDefaults": {
+      "[mcfpp-shader]": {
+        "editor.semanticHighlighting.enabled": true
+      },
       "[mcfpp]": {
         "editor.semanticHighlighting.enabled": true,
         "editor.formatOnSave": true
@@ -306,6 +333,11 @@
         "id": "mniFunction",
         "superType": "function",
         "description": "MCFPP native MNI function"
+      },
+      {
+        "id": "smartCast",
+        "superType": "variable",
+        "description": "MCFPP variable with a narrowed type"
       }
     ],
     "semanticTokenScopes": [
@@ -436,6 +468,10 @@
       {
         "language": "mcfpp",
         "path": "./snippets/mcfpp.json"
+      },
+      {
+        "language": "mcfpp-shader",
+        "path": "./snippets/minecraft-shader.json"
       }
     ],
     "views": {
@@ -485,15 +521,6 @@
     "debuggers": [
       {
         "type": "mcfpp",
-        "required": [
-          "target"
-        ],
-        "properties": {
-          "target": {
-            "type": "string",
-            "description": "编译目标：datapack.json 或其他合法的 MCFPP 项目配置文件（json）"
-          }
-        },
         "label": "MCFPP",
         "languages": [
           "mcfpp"
@@ -552,7 +579,6 @@
   "devDependencies": {
     "@types/node": "^26.4.0",
     "@types/vscode": "^1.120.0",
-    "prettier": "^3.10.1",
     "typescript": "^7.0.2"
   },
   "scripts": {
@@ -561,7 +587,7 @@
     "compile": "tsc -p ./ && node src/resources/build.mjs",
     "watch": "tsc -watch -p ./",
     "sync-tools": "node scripts/sync-tools.mjs",
-    "format": "prettier --write .",
+    "format": "prettier --ignore-path .gitignore --write .",
     "test:host": "node test/run.cjs"
   },
   "galleryBanner": {
@@ -569,12 +595,13 @@
     "theme": "dark"
   },
   "dependencies": {
-    "compressing": "^2.1.5",
     "jsonc-parser": "^3.3.1",
+    "prettier": "^3.10.1",
     "smol-toml": "^1.9.1",
     "vscode-languageclient": "^10.1.1"
   },
   "activationEvents": [
+    "onStartupFinished",
     "workspaceContains:**/mcfpp.toml",
     "onTaskType:mcfpp",
     "onDebugResolve:mcfpp"

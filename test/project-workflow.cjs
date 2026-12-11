@@ -52,15 +52,15 @@ async function annotations(root) {
     path,
     [
       "import tools.checks:Validate as Check",
-      '@Check("registered")',
+      '@Check("registered", "version")',
       "data Verified {}",
       "",
       "data Container {",
-      '    @Name("display", "version")',
+      "    @DataOnly",
       "    var value: int",
       "}",
       'func effect(@Resource("effect") id: string) {}',
-      '@Name("misplaced")',
+      "@DataOnly",
       "func misplaced() {}",
       "",
     ].join("\n"),
@@ -92,15 +92,6 @@ async function annotations(root) {
     kind.some((item) => label(item) === "effect"),
     "Resource kind completion",
   );
-  const sig = await command(
-    "vscode.executeSignatureHelpProvider",
-    uri,
-    pos('"version"', 2),
-  );
-  assert.ok(
-    sig.signatures[sig.activeSignature].label.includes("version: string"),
-  );
-  assert.equal(sig.activeParameter, 1);
   const diagnostics = () =>
     vscode.languages.getDiagnostics(uri).map((item) => item.message);
   await until("diagnostic for unknown annotation", () =>
@@ -121,7 +112,12 @@ async function annotations(root) {
         namespace: "tools.checks",
         name: "Validate",
         targets: ["NAMED_DATA"],
-        signatures: [[{ name: "message", type: "string" }]],
+        signatures: [
+          [
+            { name: "message", type: "string" },
+            { name: "version", type: "string" },
+          ],
+        ],
         provider: "tools.Validator",
         sourceFile: "tools/Validator.kt",
         sourceMember: "Validator",
@@ -131,13 +127,24 @@ async function annotations(root) {
   await until("watched catalog completion", async () =>
     (await list("@Check", 3)).some((item) => label(item) === "@Check"),
   );
+  const sig = await command(
+    "vscode.executeSignatureHelpProvider",
+    uri,
+    pos('"version"', 2),
+  );
+  assert.ok(
+    sig.signatures[sig.activeSignature].label.includes("version: string"),
+  );
+  assert.equal(sig.activeParameter, 1);
   await until(
     "catalog-driven diagnostics refresh",
     () =>
       !diagnostics().some((message) =>
         /Unknown annotation '@Check'/.test(message),
       ) &&
-      diagnostics().some((message) => message.includes("@Name is not allowed")),
+      diagnostics().some((message) =>
+        message.includes("@DataOnly is not allowed"),
+      ),
   );
   await command("mcfpp.reloadApi");
   const locations = await until("go to annotation provider", async () => {
@@ -226,6 +233,10 @@ exports.run = async function () {
     await require("./editor-completion.cjs")(root, until);
     record(
       "Applied the cross-namespace import quick fix and checked the passenger member completion snippet.",
+    );
+    await require("./source-inspections.cjs")(root, until, capture);
+    record(
+      "Displayed unused source diagnostics, applied two Quick Fixes and preserved an invalid document when formatting.",
     );
     await fs.writeFile(report, JSON.stringify({ checks }));
   } catch (error) {

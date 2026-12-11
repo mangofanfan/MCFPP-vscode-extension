@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import * as path from "node:path";
 import { promisify } from "node:util";
 import * as vscode from "vscode";
@@ -15,19 +16,22 @@ import { registerMniJavaBridge } from "./editor/mniJavaBridge";
 import { getMoreHoverMarkdownText } from "./more-hover";
 import { provideDocumentFormattingEdits } from "./tooling/editor";
 import { augmentCallbackRename } from "./resources";
+import { registerShaders } from "./editor/shaders";
 
 let client: LanguageClient | undefined;
 let starting: Promise<void> | undefined;
-const passengerName = "tryFirstPassenger";
-const passengerSignature =
-  "tryFirstPassenger(predicate:(RelationContext)->bool,action:(RelationContext)->void):bool";
 
 export async function requestResource<T>(
   method: string,
   params: unknown,
+  token?: vscode.CancellationToken,
 ): Promise<T | undefined> {
   await starting;
-  if (client?.isRunning()) return client.sendRequest<T>(method, params);
+  if (client?.isRunning() && !token?.isCancellationRequested) {
+    return token
+      ? client.sendRequest<T>(method, params, token)
+      : client.sendRequest<T>(method, params);
+  }
   return undefined;
 }
 
@@ -94,7 +98,20 @@ export async function isJavaUsable(javaPath: string): Promise<boolean> {
 export async function startLanguageServer(
   context: vscode.ExtensionContext,
   javaPath: string,
+  refreshEditorFeatures: (uri?: vscode.Uri) => void,
 ): Promise<void> {
+  const jar = context.asAbsolutePath(
+    path.join("server", "mcfpp-language-server.jar"),
+  );
+  if (!existsSync(jar)) {
+    void vscode.window.showErrorMessage(
+      vscode.l10n.t(
+        "MCFPP could not find the bundled language server at {0}.",
+        jar,
+      ),
+    );
+    return;
+  }
   const highlight = registerCommandHighlighting(context);
   const fileEvents = [
     "**/*.mcfpp",
@@ -112,41 +129,11 @@ export async function startLanguageServer(
     documentSelector: [{ scheme: "file", language: "mcfpp" }],
     synchronize: { configurationSection: "mcfpp", fileEvents },
     middleware: {
-      provideDocumentFormattingEdits,
-      provideCompletionItem: async (
-        document,
-        position,
-        context,
-        token,
-        next,
-      ) => {
-        const result = await next(document, position, context, token);
-        if (!result || token.isCancellationRequested) return result;
-        const line = document.lineAt(position.line).text;
-        if (!/\.\s*[\w]*$/u.test(line.slice(0, position.character)))
-          return result;
-        const items = Array.isArray(result) ? result : result.items;
-        const matches = items.filter(
-          (item) =>
-            (typeof item.label === "string" ? item.label : item.label.label) ===
-            passengerName,
-        );
-        if (matches.length !== 1) return result;
-        const item = matches[0];
-        // Compiled library members can shadow the LSP's synthetic context member.
-        if (
-          item.detail?.replace(/\s/g, "") !== passengerSignature ||
-          (item.insertText !== undefined && item.insertText !== passengerName)
-        )
-          return result;
-        const end = document.getWordRangeAtPosition(position)?.end ?? position;
-        if (/^\s*[({]/.test(document.getText().slice(document.offsetAt(end))))
-          return result;
-        item.insertText = new vscode.SnippetString(
-          "tryFirstPassenger({ slot -> ${1:false} }) { slot ->\n    $0\n}",
-        );
-        return result;
+      handleDiagnostics: (uri, diagnostics, next) => {
+        next(uri, diagnostics);
+        refreshEditorFeatures(uri);
       },
+      provideDocumentFormattingEdits,
       provideRenameEdits: async (document, position, newName, token, next) => {
         const edit = await next(document, position, newName, token);
         if (edit && !token.isCancellationRequested)
@@ -213,6 +200,7 @@ export async function startLanguageServer(
     starting = work;
     try {
       await work;
+      refreshEditorFeatures();
     } finally {
       starting = undefined;
     }
@@ -226,8 +214,10 @@ export async function startLanguageServer(
   } finally {
     starting = undefined;
   }
+  refreshEditorFeatures();
 
   context.subscriptions.push(registerMniJavaBridge());
+  registerShaders(context);
   context.subscriptions.push(
     registerImportFix((uri, name, namespace) =>
       requestResource("mcfpp/importCandidates", { uri, name, namespace }),

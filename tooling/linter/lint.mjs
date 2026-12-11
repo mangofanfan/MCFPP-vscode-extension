@@ -149,46 +149,8 @@ function sameProtectedText(before, after) {
   );
 }
 
-export function importSignature(tokens) {
-  let cursor = 0;
-  const identifier = (token) =>
-    token?.kind === "identifier" &&
-    /^[\p{L}_][\p{L}\p{Nd}_]*$/u.test(token.text);
-  const segment = (token) => identifier(token) || token?.text === "entity";
-  if (tokens[cursor++]?.text !== "import" || !segment(tokens[cursor++]))
-    return null;
-  while (tokens[cursor]?.text === ".") {
-    cursor++;
-    if (!segment(tokens[cursor++])) return null;
-  }
-  if (tokens[cursor++]?.text !== ":") return null;
-  if (tokens[cursor]?.text === "*") {
-    cursor++;
-  } else {
-    if (!identifier(tokens[cursor]) && tokens[cursor]?.text !== "map")
-      return null;
-    cursor++;
-    while (tokens[cursor]?.text === ".") {
-      cursor++;
-      if (!identifier(tokens[cursor++])) return null;
-    }
-  }
-  let signature = tokens
-    .slice(1, cursor)
-    .map((token) => token.text)
-    .join("");
-  if (tokens[cursor]?.text === "as") {
-    cursor++;
-    if (!identifier(tokens[cursor])) return null;
-    signature += " as " + tokens[cursor++].text;
-  }
-  if (tokens[cursor]?.text === "from") {
-    cursor++;
-    if (!identifier(tokens[cursor])) return null;
-    signature += " from " + tokens[cursor++].text;
-  }
-  return cursor === tokens.length ? signature : null;
-}
+import { importSignature } from "./import-signature.mjs";
+export { importSignature };
 
 /**
  * Lint lexical boundaries, delimiters and small source-style rules. This is not

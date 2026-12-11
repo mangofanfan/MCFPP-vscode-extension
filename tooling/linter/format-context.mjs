@@ -27,7 +27,7 @@ export function formattingContext(allTokens) {
         before = tokens[open - 1],
         after = tokens[i + 1];
       const annotation = tokens[open - 2]?.text === "@";
-      const declared = ["func", "data"].includes(tokens[open - 2]?.text);
+      const declared = ["func", "data", "as"].includes(tokens[open - 2]?.text);
       const type =
         genericTypes.has(before?.text) || /^[A-Z]/.test(before?.text || "");
       if (
@@ -73,8 +73,8 @@ export function formattingContext(allTokens) {
         if (
           !annotation &&
           name(before) &&
-          name(after) &&
-          (opener !== "{" || tokens[i + 2]?.text === "(")
+          (after?.text === "*" ||
+            (name(after) && (opener !== "{" || tokens[i + 2]?.text === "(")))
         )
           namespace.add(token.start);
       }
@@ -103,4 +103,49 @@ export function formattingContext(allTokens) {
     }
   }
   return { generic, comparison, namespace, foreach };
+}
+
+export function separateEnumMembers(source, allTokens, generic) {
+  const tokens = allTokens.filter(
+    (token) =>
+      !["whitespace", "newline", "comment", "doc-comment"].includes(token.kind),
+  );
+  const stack = [];
+  const commas = [];
+  for (const [index, token] of tokens.entries()) {
+    const text = token.text;
+    if (text === "{")
+      stack.push(tokens[index - 2]?.text === "enum" ? "enum" : "{");
+    else if (
+      text === "(" ||
+      text === "[" ||
+      text === "/{" ||
+      (text === "<" && generic.has(token.start))
+    )
+      stack.push(text);
+    else if (
+      text === "}" ||
+      text === ")" ||
+      text === "]" ||
+      (text === ">" && generic.has(token.start))
+    )
+      stack.pop();
+    else if (text === "," && stack.at(-1) === "enum") {
+      const next = tokens[index + 1];
+      if (!next) continue;
+      const gap = source.slice(token.end, next.start);
+      const separate = next.text !== "}" && !/[\r\n]/.test(gap);
+      commas.push({ start: token.start, end: token.end, separate });
+    }
+  }
+  if (!commas.length) return source;
+  const chunks = [];
+  const newline = source.includes("\r\n") ? "\r\n" : "\n";
+  let from = 0;
+  for (const { start, end, separate } of commas) {
+    chunks.push(source.slice(from, start));
+    if (separate) chunks.push(newline);
+    from = end;
+  }
+  return chunks.join("") + source.slice(from);
 }

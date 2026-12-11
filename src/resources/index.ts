@@ -116,12 +116,14 @@ async function resourceIndex(root: vscode.Uri) {
     throw error;
   }
 }
-async function callbacks(index: Index) {
+async function callbacks(index: Index, document?: vscode.TextDocument) {
   return (
     (await requestResource<Target[]>("mcfpp/resourceCallbacks", {
       source: index.source,
       namespace: index.namespace,
       entrypoints: index.entrypoints,
+      document:
+        document?.languageId === "mcfpp" ? document.uri.toString() : undefined,
     })) ?? []
   );
 }
@@ -156,9 +158,13 @@ async function scope(document: vscode.TextDocument) {
   if (root && index) return { root, index };
   return undefined;
 }
-async function symbols(index: Index, kind: string) {
+async function symbols(
+  index: Index,
+  kind: string,
+  document?: vscode.TextDocument,
+) {
   if (kind !== "function" && kind !== "callback") return index.targets;
-  const generated = await callbacks(index);
+  const generated = await callbacks(index, document);
   const generatedIds = new Set(
     generated.filter((t) => t.key.kind === "function").map((t) => t.key.id),
   );
@@ -362,7 +368,7 @@ export function registerResources(context: vscode.ExtensionContext) {
         definition?.kind === "function" ||
         references.some((r) => ["function", "callback"].includes(r.key.kind));
       const targets = needFunctions
-        ? await symbols(index, "function")
+        ? await symbols(index, "function", doc)
         : index.targets;
       const ids = new Set(targets.map((t) => t.key.kind + ":" + t.key.id));
       const namespaces = new Set([
@@ -550,4 +556,5 @@ export function registerResources(context: vscode.ExtensionContext) {
     },
   );
   refresh();
+  return refresh;
 }

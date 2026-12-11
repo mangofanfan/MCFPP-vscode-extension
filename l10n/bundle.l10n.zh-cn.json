@@ -1,4 +1,6 @@
 {
+  "MCFPP could not find the bundled language server at {0}.": "MCFPP 未找到随扩展分发的语言服务器：{0}。",
+  "Apply safe MCFPP Linter fix": "应用 MCFPP Linter 安全修复",
   "New MCFPP Project": "新建 MCFPP 项目",
   "Choose a project template": "选择项目模板",
   "Select JDK…": "选择 JDK…",

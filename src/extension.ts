@@ -17,24 +17,29 @@ export async function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand(
       "mcfpp.command.testJavaExecutable",
       async () => {
-        const javaPath = getJavaPath();
-        if (await isJavaUsable(javaPath))
+        const java = getJavaPath();
+        if (await isJavaUsable(java)) {
           void vscode.window.showInformationMessage(
-            vscode.l10n.t("MCFPP found Java 25 or newer at {0} .", javaPath),
+            vscode.l10n.t("MCFPP found Java 25 or newer at {0} .", java),
           );
+        }
       },
     ),
   );
   registerProjectWorkflows(context);
   registerTesting(context);
-  registerDebugger(context);
+  const refreshRunLenses = registerDebugger(context);
   registerMinecraft(context);
-  registerResources(context);
-  activateTooling(context);
+  const refreshResourceDiagnostics = registerResources(context);
+  const refreshLinter = activateTooling(context);
   const java = getJavaPath();
   if (await isJavaUsable(java)) {
     try {
-      await startLanguageServer(context, java);
+      await startLanguageServer(context, java, (uri) => {
+        refreshResourceDiagnostics();
+        refreshRunLenses();
+        refreshLinter(uri);
+      });
     } catch (error) {
       void vscode.window.showErrorMessage(
         vscode.l10n.t("MCFPP language server failed to start: ") +
@@ -44,6 +49,6 @@ export async function activate(context: vscode.ExtensionContext) {
   }
 }
 
-export async function deactivate() {
-  return await stopLanguageServer();
+export function deactivate() {
+  return stopLanguageServer();
 }

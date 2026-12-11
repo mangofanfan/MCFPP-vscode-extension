@@ -1,5 +1,8 @@
 import * as vscode from "vscode";
 import type { ProvideDocumentFormattingEditsSignature } from "vscode-languageclient/node";
+import type { LintFinding } from "../../tooling/engine.mjs" with {
+  "resolution-mode": "import",
+};
 
 const engine = () => import("../../tooling/engine.mjs");
 const selector: vscode.DocumentFilter = { language: "mcfpp", scheme: "file" };
@@ -29,27 +32,44 @@ export async function provideDocumentFormattingEdits(
   if (document.uri.scheme !== "file") return next(document, options, token);
   const version = document.version;
   const source = document.getText();
-  const formatted = await (
-    await engine()
-  ).formatDocument(source, document.uri.fsPath, {
-    tabSize: options.tabSize,
-    insertSpaces: options.insertSpaces,
-    trusted: vscode.workspace.isTrusted,
-  });
+  const settings = vscode.workspace.getConfiguration("mcfpp", document.uri);
+  let formatted: string;
+  try {
+    formatted = await (
+      await engine()
+    ).formatDocument(source, document.uri.fsPath, {
+      tabSize: options.tabSize,
+      insertSpaces: options.insertSpaces,
+      trusted: vscode.workspace.isTrusted,
+      fix: settings.get("format.safeFixes", true),
+    });
+  } catch (error) {
+    if (error instanceof SyntaxError && "diagnostics" in error) return [];
+    throw error;
+  }
   if (document.version !== version || token.isCancellationRequested) return [];
   return documentEdit(document, source, formatted);
 }
 
-export function activateTooling(context: vscode.ExtensionContext): void {
+export function activateTooling(context: vscode.ExtensionContext) {
   const collection =
     vscode.languages.createDiagnosticCollection("mcfpp-linter");
   const output = vscode.window.createOutputChannel("MCFPP Linter", {
     log: true,
   });
   const scheduled = new Map<string, NodeJS.Timeout>();
+  const fixes = new Map<
+    string,
+    {
+      version: number;
+      items: Map<vscode.Diagnostic, NonNullable<LintFinding["fix"]>>;
+    }
+  >();
+  const serverDocuments = new Set<string>();
 
   function cancel(document: vscode.TextDocument): void {
     const key = document.uri.toString();
+    fixes.delete(key);
     clearTimeout(scheduled.get(key));
     scheduled.delete(key);
   }
@@ -67,13 +87,30 @@ export function activateTooling(context: vscode.ExtensionContext): void {
     const key = document.uri.toString();
     const timer = setTimeout(async () => {
       try {
+        const version = document.version;
         const result = await (
           await engine()
         ).lintDocument(document.getText(), document.uri.fsPath);
-        if (scheduled.get(key) !== timer || document.isClosed) return;
+        if (
+          scheduled.get(key) !== timer ||
+          document.isClosed ||
+          document.version !== version
+        )
+          return;
+        const items = new Map<
+          vscode.Diagnostic,
+          NonNullable<LintFinding["fix"]>
+        >();
+        const findings = result.filter(
+          (finding) =>
+            !(
+              serverDocuments.has(key) &&
+              finding.ruleId === "syntax/unmatched-delimiter"
+            ),
+        );
         collection.set(
           document.uri,
-          result.map((finding) => {
+          findings.map((finding) => {
             const range = new vscode.Range(
               document.positionAt(finding.start),
               document.positionAt(finding.end),
@@ -89,9 +126,11 @@ export function activateTooling(context: vscode.ExtensionContext): void {
             );
             diagnostic.code = finding.ruleId;
             diagnostic.source = "MCFPP Linter";
+            if (finding.fix) items.set(diagnostic, finding.fix);
             return diagnostic;
           }),
         );
+        fixes.set(key, { version, items });
       } catch (error) {
         if (scheduled.get(key) === timer) {
           collection.delete(document.uri);
@@ -120,11 +159,49 @@ export function activateTooling(context: vscode.ExtensionContext): void {
     ),
     vscode.workspace.onDidCloseTextDocument((document) => {
       cancel(document);
+      serverDocuments.delete(document.uri.toString());
       collection.delete(document.uri);
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("mcfpp.lint.enabled")) refresh();
     }),
+    vscode.languages.registerCodeActionsProvider(
+      selector,
+      {
+        provideCodeActions(document, range, actionContext) {
+          const result = fixes.get(document.uri.toString());
+          if (result?.version !== document.version) return [];
+          return [...result.items].flatMap(([diagnostic, fix]) => {
+            if (
+              !diagnostic.range.intersection(range) ||
+              !actionContext.diagnostics.some(
+                (item) =>
+                  item.source === diagnostic.source &&
+                  item.code === diagnostic.code &&
+                  item.range.isEqual(diagnostic.range),
+              )
+            )
+              return [];
+            const action = new vscode.CodeAction(
+              vscode.l10n.t("Apply safe MCFPP Linter fix"),
+              vscode.CodeActionKind.QuickFix,
+            );
+            action.diagnostics = [diagnostic];
+            action.edit = new vscode.WorkspaceEdit();
+            action.edit.replace(
+              document.uri,
+              new vscode.Range(
+                document.positionAt(fix.start),
+                document.positionAt(fix.end),
+              ),
+              fix.text,
+            );
+            return [action];
+          });
+        },
+      },
+      { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] },
+    ),
     vscode.languages.registerCodeActionsProvider(
       selector,
       {
@@ -191,4 +268,15 @@ export function activateTooling(context: vscode.ExtensionContext): void {
     },
   );
   refresh();
+  return (uri?: vscode.Uri) => {
+    if (!uri) return;
+    const key = uri.toString();
+    if (serverDocuments.has(key)) return;
+    const document = vscode.workspace.textDocuments.find(
+      (item) => item.uri.toString() === key,
+    );
+    if (!document) return;
+    serverDocuments.add(key);
+    schedule(document);
+  };
 }

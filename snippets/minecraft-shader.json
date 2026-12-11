@@ -1,0 +1,26 @@
+{
+  "Uniform declaration": {
+    "prefix": "uniform",
+    "body": "uniform ${1:vec4} ${2:Color};$0",
+    "description": "Declare a shader uniform"
+  },
+  "Uniform block": {
+    "prefix": ["uniform", "uniformblock", "std140"],
+    "body": [
+      "layout(std140) uniform ${1:Uniforms} {",
+      "\t${2:vec4} ${3:Color};",
+      "};$0"
+    ],
+    "description": "Declare a std140 uniform block"
+  },
+  "Shader input": {
+    "prefix": ["in", "layoutin"],
+    "body": "layout(location = ${1:0}) in ${2:vec3} ${3:Position};$0",
+    "description": "Declare an input at an explicit location"
+  },
+  "Shader output": {
+    "prefix": ["out", "layoutout"],
+    "body": "layout(location = ${1:0}) out ${2:vec4} ${3:fragColor};$0",
+    "description": "Declare an output at an explicit location"
+  }
+}
