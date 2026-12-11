@@ -7,12 +7,16 @@
   "properties": {
     "type": { "type": "string" },
     "name": { "type": "string" },
-    "description": { "oneOf": [{ "type": "string" }, { "type": "object" }, { "type": "array" }] },
+    "description": {
+      "oneOf": [{ "type": "string" }, { "type": "object" }, { "type": "array" }]
+    },
     "effects": { "type": "string" },
     "element": { "type": "object" },
     "generator": { "type": "object" },
     "biome": { "type": "string" },
-    "biomes": { "oneOf": [{ "type": "string" }, { "type": "array" }, { "type": "object" }] },
+    "biomes": {
+      "oneOf": [{ "type": "string" }, { "type": "array" }, { "type": "object" }]
+    },
     "features": { "type": "array" },
     "placement": { "type": "array" },
     "config": { "type": "object" },
@@ -33,11 +37,17 @@
     "has_raids": { "type": "boolean" },
     "infiniburn": { "type": "string" },
     "monster_spawn_block_light_limit": { "type": "integer" },
-    "monster_spawn_light_level": { "oneOf": [{ "type": "integer" }, { "type": "object" }] },
+    "monster_spawn_light_level": {
+      "oneOf": [{ "type": "integer" }, { "type": "object" }]
+    },
     "exhaustion": { "type": "number" },
     "message_id": { "type": "string" },
-    "scaling": { "enum": ["never", "when_caused_by_living_non_player", "always"] },
-    "death_message_type": { "enum": ["default", "fall_variants", "intentional_game_design"] }
+    "scaling": {
+      "enum": ["never", "when_caused_by_living_non_player", "always"]
+    },
+    "death_message_type": {
+      "enum": ["default", "fall_variants", "intentional_game_design"]
+    }
   },
   "additionalProperties": true
 }

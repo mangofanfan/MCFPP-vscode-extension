@@ -1,8 +1,13 @@
 # Change Log
 
-All notable changes to the "mcfpp" extension will be documented in this file.
+All notable changes to the "mcfpp-vscode-extension" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
+
+## [0.6.0]
+
+- 在 @Alumopper 的帮助（重构）下，尽快适配了 MCFPP 0.1.0 并与 JetBrains IDEA 插件实现功能对齐
+- 现在扩展内会捆绑 `mcfpp-language-server.jar` `mcfpp-cli.jar` 和 `datapack-sandbox-cli.jar`，捆绑过程在构建阶段完成
 
 ## [0.4.0]
 

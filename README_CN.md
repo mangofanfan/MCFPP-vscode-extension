@@ -7,21 +7,22 @@
 
 本项目是一个 VS Code 扩展，用于向 VS Code 添加对 MCFPP 语言的支持。
 
-同 MCFPP 一样，本扩展也处于早期开发阶段。尽量在 2026 / 9 结束前使此扩展可用。
+本扩展支持 MCFPP 0.1.0。
 
 已经可以在 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MangoFanFanw.mcfpp)
 获取此扩展。
 
-扩展文档位于 [这里](https://mango.js.cn/mcfpp/vscode-extension/start) （中文）。
+扩展文档位于 [这里](https://mango.js.cn/docs/mcfpp-vscode-extension/start) （中文）。
 
 ## 功能
 
-* 通过共用语言服务器提供 MCFPP 补全、参数提示、文档、导航、重命名和语义诊断。
-* 保存格式化、未使用导入和声明诊断，以及删除导入、创建缺失声明等快速修复。
-* CLI 和 Kotlin MNI 项目模板、依赖同步、构建、导出 IR、测试资源管理器及源码调试。
-* Minecraft 命令补全、数据包和资源包导航、JSON Schema、着色器编辑和 Datapack Sandbox 预览。
+- 通过共用语言服务器提供 MCFPP 补全、参数提示、文档、导航、重命名和语义诊断。
+- 保存格式化、未使用导入和声明诊断，以及删除导入、创建缺失声明等快速修复。
+- CLI 和 Kotlin MNI 项目模板、依赖同步、构建、导出 IR、测试资源管理器及源码调试。
+- Minecraft 命令补全、数据包和资源包导航、JSON Schema、着色器编辑和 Datapack Sandbox 预览。
 
 ---
+
 1. 基础语法高亮
 
 ![基础语法高亮](/images/code-highlight.png)

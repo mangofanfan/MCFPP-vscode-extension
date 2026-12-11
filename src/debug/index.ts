@@ -9,18 +9,32 @@ import { resolveSandbox } from "./runtime";
 type Target = "test" | "function";
 type Action = "run" | "debug" | "render";
 
-async function selectRoot(source?: vscode.Uri): Promise<vscode.Uri | undefined> {
+async function selectRoot(
+  source?: vscode.Uri,
+): Promise<vscode.Uri | undefined> {
   source ??= vscode.window.activeTextEditor?.document.uri;
   if (source) {
     const root = await findProjectRoot(source);
     if (root) return root;
   }
-  const configs = await vscode.workspace.findFiles("**/mcfpp.toml", "**/{.git,.mcfpp,node_modules,build}/**");
-  if (!configs.length) throw new Error("Open a folder containing an MCFPP project (mcfpp.toml).");
-  const config = configs.length === 1 ? configs[0] : (await vscode.window.showQuickPick(
-    configs.map(uri => ({ label: vscode.workspace.asRelativePath(uri), uri })),
-    { title: "Select an MCFPP project" },
-  ))?.uri;
+  const configs = await vscode.workspace.findFiles(
+    "**/mcfpp.toml",
+    "**/{.git,.mcfpp,node_modules,build}/**",
+  );
+  if (!configs.length)
+    throw new Error("Open a folder containing an MCFPP project (mcfpp.toml).");
+  const config =
+    configs.length === 1
+      ? configs[0]
+      : (
+          await vscode.window.showQuickPick(
+            configs.map((uri) => ({
+              label: vscode.workspace.asRelativePath(uri),
+              uri,
+            })),
+            { title: "Select an MCFPP project" },
+          )
+        )?.uri;
   return config && vscode.Uri.joinPath(config, "..");
 }
 
@@ -28,7 +42,10 @@ async function inputTarget(kind: Target): Promise<string | undefined> {
   return vscode.window.showInputBox({
     title: kind === "test" ? "MCFPP test" : "MCFPP function",
     placeHolder: kind === "test" ? "example:addition" : "example:main",
-    validateInput: id => /^[^\s:*]+:[^\s:*]+$/u.test(id.trim()) ? undefined : "Enter a single namespace:function ID.",
+    validateInput: (id) =>
+      /^[^\s:*]+:[^\s:*]+$/u.test(id.trim())
+        ? undefined
+        : "Enter a single namespace:function ID.",
   });
 }
 
@@ -41,14 +58,26 @@ function registerLaunch(context: vscode.ExtensionContext) {
       return config;
     },
     async resolveDebugConfigurationWithSubstitutedVariables(folder, config) {
-      if (config.request !== "launch") throw new Error("MCFPP supports launch configurations.");
-      const source = config.projectPath ? vscode.Uri.file(path.resolve(folder?.uri.fsPath || process.cwd(), config.projectPath)) : undefined;
-      const root = source ? await findProjectRoot(source) : await selectRoot(folder?.uri);
+      if (config.request !== "launch")
+        throw new Error("MCFPP supports launch configurations.");
+      const source = config.projectPath
+        ? vscode.Uri.file(
+            path.resolve(
+              folder?.uri.fsPath || process.cwd(),
+              config.projectPath,
+            ),
+          )
+        : undefined;
+      const root = source
+        ? await findProjectRoot(source)
+        : await selectRoot(folder?.uri);
       if (!root) {
-        if (source) throw new Error("Cannot find mcfpp.toml in " + source.fsPath);
+        if (source)
+          throw new Error("Cannot find mcfpp.toml in " + source.fsPath);
         return undefined;
       }
-      if (config.test && config.function) throw new Error("Select exactly one function or test.");
+      if (config.test && config.function)
+        throw new Error("Select exactly one function or test.");
       if (!config.test && !config.function) {
         config.function = await inputTarget("function");
         if (!config.function) return undefined;
@@ -57,7 +86,9 @@ function registerLaunch(context: vscode.ExtensionContext) {
       config.projectPath = root.fsPath;
       // Preserve source call frames for step-in and step-out.
       config.optimizationLevel ??= 0;
-      config.dsbJar = config.dsbJar ? path.resolve(root.fsPath, config.dsbJar) : runtime.jar;
+      config.dsbJar = config.dsbJar
+        ? path.resolve(root.fsPath, config.dsbJar)
+        : runtime.jar;
       if (!config.dsbJava && runtime.java) config.dsbJava = runtime.java;
       if (!(await vscode.workspace.saveAll(false))) return undefined;
       return config;
@@ -70,7 +101,8 @@ function registerLaunch(context: vscode.ExtensionContext) {
         // VS Code omits arguments for requests like configurationDone and threads.
         // LSP4J passes that omission to the compiler's Kotlin handlers as null.
         onWillReceiveMessage(message) {
-          if (message.type === "request" && message.arguments == null) message.arguments = {};
+          if (message.type === "request" && message.arguments == null)
+            message.arguments = {};
         },
       }),
     }),
@@ -78,25 +110,43 @@ function registerLaunch(context: vscode.ExtensionContext) {
       async createDebugAdapterDescriptor(session) {
         const root = vscode.Uri.file(session.configuration.projectPath);
         const cli = await resolveCompiler(context, root);
-        return new vscode.DebugAdapterExecutable(cli.command, [...cli.args, "debug", "--stdio"], {
-          cwd: root.fsPath, env: Object.fromEntries(Object.entries(cli.env).filter(
-            (entry): entry is [string, string] => entry[1] !== undefined)),
-        });
+        return new vscode.DebugAdapterExecutable(
+          cli.command,
+          [...cli.args, "debug", "--stdio"],
+          {
+            cwd: root.fsPath,
+            env: Object.fromEntries(
+              Object.entries(cli.env).filter(
+                (entry): entry is [string, string] => entry[1] !== undefined,
+              ),
+            ),
+          },
+        );
       },
     }),
   );
 }
 
-async function provideLenses(document: vscode.TextDocument, token: vscode.CancellationToken) {
-  const entries = await requestResource<Array<{ id: string; range: vscode.Range; test: boolean }>>(
-    "mcfpp/runnables", { uri: document.uri.toString() }, token);
+async function provideLenses(
+  document: vscode.TextDocument,
+  token: vscode.CancellationToken,
+) {
+  const entries = await requestResource<
+    Array<{ id: string; range: vscode.Range; test: boolean }>
+  >("mcfpp/runnables", { uri: document.uri.toString() }, token);
   if (!entries || token.isCancellationRequested) return [];
   const result: vscode.CodeLens[] = [];
-  for (const {id, range, test} of entries) {
+  for (const { id, range, test } of entries) {
     const start = new vscode.Position(range.start.line, range.start.character);
     const end = new vscode.Position(range.end.line, range.end.character);
     function add(title: string, command: string) {
-      result.push(new vscode.CodeLens(new vscode.Range(start, end), { title, command, arguments: [document.uri, id] }));
+      result.push(
+        new vscode.CodeLens(new vscode.Range(start, end), {
+          title,
+          command,
+          arguments: [document.uri, id],
+        }),
+      );
     }
     if (test) add("Render test", "mcfpp.renderTest");
     else {
@@ -111,30 +161,55 @@ async function provideLenses(document: vscode.TextDocument, token: vscode.Cancel
 export function registerDebugger(context: vscode.ExtensionContext) {
   registerLaunch(context);
   const lenses = new vscode.EventEmitter<void>();
-  context.subscriptions.push(lenses, vscode.workspace.onDidChangeConfiguration(() => lenses.fire()),
-    vscode.languages.onDidChangeDiagnostics(event => {
-      if (event.uris.some(uri => uri.path.endsWith(".mcfpp"))) lenses.fire();
+  context.subscriptions.push(
+    lenses,
+    vscode.workspace.onDidChangeConfiguration(() => lenses.fire()),
+    vscode.languages.onDidChangeDiagnostics((event) => {
+      if (event.uris.some((uri) => uri.path.endsWith(".mcfpp"))) lenses.fire();
     }),
-    vscode.languages.registerCodeLensProvider({ language: "mcfpp", scheme: "file" }, {
-      onDidChangeCodeLenses: lenses.event, provideCodeLenses: provideLenses,
-    }));
-  const models = vscode.workspace.createFileSystemWatcher("**/.mcfpp/ide-model.json");
-  context.subscriptions.push(models, models.onDidCreate(() => lenses.fire()), models.onDidChange(() => lenses.fire()));
+    vscode.languages.registerCodeLensProvider(
+      { language: "mcfpp", scheme: "file" },
+      {
+        onDidChangeCodeLenses: lenses.event,
+        provideCodeLenses: provideLenses,
+      },
+    ),
+  );
+  const models = vscode.workspace.createFileSystemWatcher(
+    "**/.mcfpp/ide-model.json",
+  );
+  context.subscriptions.push(
+    models,
+    models.onDidCreate(() => lenses.fire()),
+    models.onDidChange(() => lenses.fire()),
+  );
 
   function register(command: string, kind: Target, action: Action) {
-    context.subscriptions.push(vscode.commands.registerCommand(command, async (uri?: vscode.Uri, suppliedId?: string) => {
-      const root = await selectRoot(uri);
-      if (!root) return false;
-      const id = suppliedId || (await inputTarget(kind))?.trim();
-      if (!id) return false;
-      if (action === "debug") {
-        return vscode.debug.startDebugging(vscode.workspace.getWorkspaceFolder(root), {
-          name: "Debug " + id, type: "mcfpp", request: "launch", [kind]: id, projectPath: root.fsPath,
-        });
-      }
-      if (!(await vscode.workspace.saveAll(false))) return false;
-      return executeEntry(context, root, kind, id, action === "render");
-    }));
+    context.subscriptions.push(
+      vscode.commands.registerCommand(
+        command,
+        async (uri?: vscode.Uri, suppliedId?: string) => {
+          const root = await selectRoot(uri);
+          if (!root) return false;
+          const id = suppliedId || (await inputTarget(kind))?.trim();
+          if (!id) return false;
+          if (action === "debug") {
+            return vscode.debug.startDebugging(
+              vscode.workspace.getWorkspaceFolder(root),
+              {
+                name: "Debug " + id,
+                type: "mcfpp",
+                request: "launch",
+                [kind]: id,
+                projectPath: root.fsPath,
+              },
+            );
+          }
+          if (!(await vscode.workspace.saveAll(false))) return false;
+          return executeEntry(context, root, kind, id, action === "render");
+        },
+      ),
+    );
   }
   register("mcfpp.runFunction", "function", "run");
   register("mcfpp.debugFunction", "function", "debug");

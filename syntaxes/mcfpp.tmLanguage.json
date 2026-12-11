@@ -1,9 +1,7 @@
 {
   "name": "MCFPP",
   "scopeName": "source.mcfpp",
-  "fileTypes": [
-    "mcfpp"
-  ],
+  "fileTypes": ["mcfpp"],
   "patterns": [
     {
       "include": "#command-block"
@@ -565,20 +563,26 @@
     "command-block": {
       "name": "meta.command-block.mcfpp",
       "begin": "^[ \\t]*(/\\{)",
-      "beginCaptures": { "1": { "name": "punctuation.section.block.begin.mcfpp" } },
+      "beginCaptures": {
+        "1": { "name": "punctuation.section.block.begin.mcfpp" }
+      },
       "end": "\\}",
       "endCaptures": { "0": { "name": "punctuation.section.block.end.mcfpp" } },
       "patterns": [
         {
           "begin": "^[ \\t]*(/)",
-          "beginCaptures": { "1": { "name": "punctuation.definition.statement.mcfpp" } },
+          "beginCaptures": {
+            "1": { "name": "punctuation.definition.statement.mcfpp" }
+          },
           "end": "$",
           "patterns": [{ "include": "#code" }]
         },
         {
           "name": "meta.embedded.line.mcfunction",
           "begin": "^[ \\t]*([a-zA-Z0-9_.:-]+)",
-          "beginCaptures": { "1": { "name": "keyword.control.command.mcfunction" } },
+          "beginCaptures": {
+            "1": { "name": "keyword.control.command.mcfunction" }
+          },
           "end": "$",
           "patterns": [{ "include": "#command-body" }]
         }

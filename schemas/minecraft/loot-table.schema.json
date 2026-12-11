@@ -7,10 +7,20 @@
     "type": {
       "type": "string",
       "enum": [
-        "minecraft:empty", "minecraft:entity", "minecraft:block", "minecraft:chest",
-        "minecraft:fishing", "minecraft:gift", "minecraft:advancement_reward",
-        "minecraft:barter", "minecraft:command", "minecraft:selector", "minecraft:archaeology",
-        "minecraft:vault", "minecraft:shearing", "minecraft:equipment"
+        "minecraft:empty",
+        "minecraft:entity",
+        "minecraft:block",
+        "minecraft:chest",
+        "minecraft:fishing",
+        "minecraft:gift",
+        "minecraft:advancement_reward",
+        "minecraft:barter",
+        "minecraft:command",
+        "minecraft:selector",
+        "minecraft:archaeology",
+        "minecraft:vault",
+        "minecraft:shearing",
+        "minecraft:equipment"
       ]
     },
     "random_sequence": { "type": "string" },
@@ -24,7 +34,10 @@
           "rolls": { "$ref": "#/$defs/numberProvider" },
           "bonus_rolls": { "$ref": "#/$defs/numberProvider" },
           "conditions": { "type": "array", "items": { "type": "object" } },
-          "functions": { "type": "array", "items": { "$ref": "#/$defs/function" } },
+          "functions": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/function" }
+          },
           "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
         },
         "additionalProperties": true
@@ -54,8 +67,14 @@
         "type": {
           "type": "string",
           "enum": [
-            "minecraft:alternatives", "minecraft:dynamic", "minecraft:empty", "minecraft:group",
-            "minecraft:item", "minecraft:loot_table", "minecraft:sequence", "minecraft:tag"
+            "minecraft:alternatives",
+            "minecraft:dynamic",
+            "minecraft:empty",
+            "minecraft:group",
+            "minecraft:item",
+            "minecraft:loot_table",
+            "minecraft:sequence",
+            "minecraft:tag"
           ]
         },
         "name": { "type": "string" },
@@ -64,7 +83,10 @@
         "weight": { "type": "integer", "minimum": 0 },
         "quality": { "type": "integer" },
         "conditions": { "type": "array", "items": { "type": "object" } },
-        "functions": { "type": "array", "items": { "$ref": "#/$defs/function" } },
+        "functions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/function" }
+        },
         "children": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
       },
       "additionalProperties": true

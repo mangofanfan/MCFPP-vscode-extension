@@ -9,18 +9,50 @@
       "type": "object",
       "required": ["pack_format", "description"],
       "properties": {
-        "pack_format": { "type": "integer", "minimum": 1, "description": "Primary data pack format." },
+        "pack_format": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Primary data pack format."
+        },
         "description": { "$ref": "#/$defs/textComponent" },
         "supported_formats": {
           "description": "Additional compatible pack formats.",
           "oneOf": [
             { "type": "integer", "minimum": 1 },
             { "$ref": "#/$defs/formatRange" },
-            { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "$ref": "#/$defs/formatRange" }] } }
+            {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  { "type": "integer" },
+                  { "$ref": "#/$defs/formatRange" }
+                ]
+              }
+            }
           ]
         },
-        "min_format": { "oneOf": [{ "type": "integer" }, { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }] },
-        "max_format": { "oneOf": [{ "type": "integer" }, { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }] }
+        "min_format": {
+          "oneOf": [
+            { "type": "integer" },
+            {
+              "type": "array",
+              "items": { "type": "integer" },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        },
+        "max_format": {
+          "oneOf": [
+            { "type": "integer" },
+            {
+              "type": "array",
+              "items": { "type": "integer" },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        }
       },
       "additionalProperties": true
     },
@@ -33,7 +65,12 @@
             "type": "object",
             "required": ["formats", "directory"],
             "properties": {
-              "formats": { "oneOf": [{ "type": "integer" }, { "$ref": "#/$defs/formatRange" }] },
+              "formats": {
+                "oneOf": [
+                  { "type": "integer" },
+                  { "$ref": "#/$defs/formatRange" }
+                ]
+              },
               "directory": { "type": "string" }
             }
           }
@@ -66,11 +103,7 @@
       "additionalProperties": false
     },
     "textComponent": {
-      "oneOf": [
-        { "type": "string" },
-        { "type": "array" },
-        { "type": "object" }
-      ]
+      "oneOf": [{ "type": "string" }, { "type": "array" }, { "type": "object" }]
     }
   },
   "additionalProperties": true

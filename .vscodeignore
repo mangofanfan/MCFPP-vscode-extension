@@ -8,3 +8,4 @@ tsconfig.json
 server/toolchain.mjs
 scripts/**
 *.vsix
+.idea/**

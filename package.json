@@ -9,7 +9,7 @@
   "l10n": "./l10n",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Alumopper/MCFPP-vscode-extension"
+    "url": "https://github.com/mangofanfan/MCFPP-vscode-extension"
   },
   "license": "MIT",
   "keywords": [
@@ -49,7 +49,9 @@
       },
       {
         "id": "mcfpp-shader",
-        "aliases": ["Minecraft Shader"],
+        "aliases": [
+          "Minecraft Shader"
+        ],
         "configuration": "./shader-configuration.json"
       }
     ],
@@ -77,11 +79,6 @@
       {
         "command": "mcfpp.command.testJavaExecutable",
         "title": "%mcfpp.command.testJavaExecutable.title%",
-        "category": "MCFPP"
-      },
-      {
-        "command": "mcfpp.command.createSimpleDatepackTemplate",
-        "title": "%mcfpp.command.createSimpleDatepackTemplate.title%",
         "category": "MCFPP"
       },
       {
@@ -586,9 +583,11 @@
   },
   "scripts": {
     "vscode:prepublish": "node server/toolchain.mjs --verify && npm run compile",
+    "l10n:extract": "npx @vscode/l10n-dev export --outDir ./l10n ./src",
     "compile": "tsc -p ./ && node src/resources/build.mjs",
     "watch": "tsc -watch -p ./",
     "sync-tools": "node scripts/sync-tools.mjs",
+    "format": "prettier --ignore-path .gitignore --write .",
     "test:host": "node test/run.cjs"
   },
   "galleryBanner": {
@@ -597,16 +596,13 @@
   },
   "dependencies": {
     "jsonc-parser": "^3.3.1",
-    "prettier": "^3.6.2",
+    "prettier": "^3.10.1",
     "smol-toml": "^1.9.1",
     "vscode-languageclient": "^10.1.1"
   },
   "activationEvents": [
     "onStartupFinished",
-    "onLanguage:mcfpp",
-    "onLanguage:mcfunction",
     "workspaceContains:**/mcfpp.toml",
-    "onView:mcfpp.projects",
     "onTaskType:mcfpp",
     "onDebugResolve:mcfpp"
   ],

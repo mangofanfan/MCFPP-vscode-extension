@@ -6,20 +6,21 @@
 
 This project is a VS Code extension that adds language support for MCFPP to VS Code.
 
-Like MCFPP itself, this extension is also in an early stage of development. We aim to make this extension usable by the end of September 2026.
+This extension supports MCFPP 0.1.0.
 
 This extension is already available on the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MangoFanFanw.mcfpp).
 
-The extension documentation is available [here](https://mango.js.cn/mcfpp/vscode-extension/start) (Chinese).
+The extension documentation is available [here](https://mango.js.cn/docs/mcfpp-vscode-extension/start) (Chinese).
 
 ## Features
 
-* MCFPP completion, signature help, documentation, navigation, rename and semantic diagnostics from the shared language server.
-* Formatting on save, unused import and declaration diagnostics, and Quick Fixes to remove imports or create missing declarations.
-* CLI and Kotlin MNI project templates, dependency synchronization, Build, Dump IR, Test Explorer and source debugging.
-* Minecraft command completion, data pack and resource pack navigation, JSON schemas, shader editing, and Datapack Sandbox previews.
+- MCFPP completion, signature help, documentation, navigation, rename and semantic diagnostics from the shared language server.
+- Formatting on save, unused import and declaration diagnostics, and Quick Fixes to remove imports or create missing declarations.
+- CLI and Kotlin MNI project templates, dependency synchronization, Build, Dump IR, Test Explorer and source debugging.
+- Minecraft command completion, data pack and resource pack navigation, JSON schemas, shader editing, and Datapack Sandbox previews.
 
 ---
+
 1. Basic syntax highlighting
 
 ![Basic syntax highlighting](/images/code-highlight.png)

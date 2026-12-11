@@ -1,7 +1,16 @@
 /** start is the UTF-16 offset of the first command character on the source line. */
-export interface CommandLine { line: number; start: number; text: string; prefix?: string; continues?: boolean }
+export interface CommandLine {
+  line: number;
+  start: number;
+  text: string;
+  prefix?: string;
+  continues?: boolean;
+}
 
-export function commandLines(lines: readonly string[], vanilla: boolean): Map<number, CommandLine> {
+export function commandLines(
+  lines: readonly string[],
+  vanilla: boolean,
+): Map<number, CommandLine> {
   const result = new Map<number, CommandLine>();
   const scopes: ("code" | "command")[] = ["code"];
   let multilineString = false;
@@ -31,7 +40,11 @@ export function commandLines(lines: readonly string[], vanilla: boolean): Map<nu
         if (!text.startsWith("#")) result.set(line, { line, start, text });
         continue;
       }
-    } else if (!multilineString && text.startsWith("/") && !/^\/[/{]/.test(text)) {
+    } else if (
+      !multilineString &&
+      text.startsWith("/") &&
+      !/^\/[/{]/.test(text)
+    ) {
       result.set(line, { line, start: start + 1, text: text.slice(1) });
       continue;
     }
