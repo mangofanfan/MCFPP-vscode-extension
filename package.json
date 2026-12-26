@@ -2,7 +2,7 @@
   "name": "mcfpp",
   "displayName": "MCFPP",
   "description": "MCFPP editing, project builds, tests and debugging for Minecraft datapacks.",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "publisher": "MangoFanFanW",
   "icon": "images/MCFPP-icon.png",
   "main": "./out/extension.js",

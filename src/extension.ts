@@ -11,6 +11,7 @@ import { registerDebugger } from "./debug";
 import { registerTesting } from "./testing";
 import { activateTooling } from "./tooling/editor";
 import { registerResources } from "./resources";
+import { registerStatusBar } from "./statusbar/statusbar";
 
 export async function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
@@ -30,6 +31,7 @@ export async function activate(context: vscode.ExtensionContext) {
   registerDebugger(context);
   registerMinecraft(context);
   registerResources(context);
+  registerStatusBar(context);
   activateTooling(context);
   const java = getJavaPath();
   if (await isJavaUsable(java)) {

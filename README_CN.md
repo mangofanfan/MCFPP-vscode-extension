@@ -7,8 +7,6 @@
 
 本项目是一个 VS Code 扩展，用于向 VS Code 添加对 MCFPP 语言的支持。
 
-MCFPP 0.1.0 已经可用！本扩展正在逐步支持当前 MCFPP 版本！
-
 已经可以在 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MangoFanFanw.mcfpp)
 获取此扩展。
 
@@ -38,30 +36,8 @@ MCFPP 0.1.0 已经可用！本扩展正在逐步支持当前 MCFPP 版本！
 
 ## 说明
 
-扩展内包含大小为 30M 的 MCFPP 语言服务器，这会导致打包大小较大。目前没有相应的解决方法，请见谅。
+扩展在构建时捆绑一套 MCFPP 语言工具链，包含编译器、语言服务器和数据包沙盒。此三者共同占用约 100 MiB 的空间，这是本扩展的分发体积的主要贡献来源。
 
-克隆此项目后，安装依赖，按下键盘上的 F5 以启动 VS Code 调试主机。
+如需本地构建，你需要指定或以约定路径克隆 MCFPP 与 mcfpp-language-support 两个仓库，并构建它们的对应产物。芒果会尽快编写对应的构建指南。
 
-### 基础高亮
-
-本项目使用 `mcfpp.tmLanguage.yaml` 作为编写 TextMate 规则的源文件，然后通过 `js-yaml` 生成供
-VS Code 读取的 `mcfpp.tmLanguage.json` 文件。
-
-修改源文件后，使用以下命令更新产物。
-
-```bash
-npm run syntaxes
-```
-
-### 语言服务器
-
-语言服务器位于 **[这里](https://github.com/Alumopper/mcfpp-language-support/)**。本扩展包含一个从此处构建得到的
-mcfpp-language-server.jar。
-
-运行语言服务器需要 Java 25 及以上的运行时。
-
-扩展提供 `mcfpp.java.executablePath` 配置键来指定 Java 运行时，也会尝试从环境变量查找 Java 路径。
-
-## AI？
-
-我们在此项目中发现了少量的 AI 思考产生的痕迹，以及大量的人类骂街的声音。
+以及正在研究使用 GitHub Action 实现可信地、持续地发布此扩展的流程。
