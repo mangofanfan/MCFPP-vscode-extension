@@ -1,4 +1,4 @@
-// Usage after compiling: node test/run.cjs /path/to/Code[.exe] [--project-workflow]
+// Usage after compiling: node test/run.cjs /path/to/Code[.exe] [--project-workflow|--shaders]
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
@@ -12,12 +12,13 @@ async function main() {
     );
   const extension = path.resolve(__dirname, "..");
   const projectWorkflow = process.argv.includes("--project-workflow");
+  const shaders = process.argv.includes("--shaders");
   const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "mcfpp-vscode-"));
   const project = path.join(scratch, "demo");
   const profile = path.join(scratch, "profile");
   const report = path.join(scratch, "result.json");
   console.log("MCFPP extension host workspace:", scratch);
-  if (projectWorkflow) {
+  if (projectWorkflow || shaders) {
     // Start in an empty folder so the test can exercise the New Project entry point.
     await fs.mkdir(project);
   } else {
@@ -53,7 +54,10 @@ async function main() {
         "",
         "import mcfpp.test:*",
         "",
-        "@Test",
+        'const world: TestWorld = { players: [{ name: "MCFPPTest", position: [2, 64, 3] }] }',
+        "data TestPlayer { var name: string; var position: list<int> }",
+        "data TestWorld { var players: list<TestPlayer> }",
+        "@Test(world)",
         "func doublesInput() {",
         "    assertEquals(6, doubleValue(3))",
         "}",
@@ -91,9 +95,15 @@ async function main() {
     "--extensionTestsPath=" +
       path.join(
         __dirname,
-        projectWorkflow ? "project-workflow.cjs" : "suite.cjs",
+        shaders
+          ? "shaders.cjs"
+          : projectWorkflow
+            ? "project-workflow.cjs"
+            : "suite.cjs",
       ),
-    ...process.argv.slice(3).filter((arg) => arg !== "--project-workflow"),
+    ...process.argv
+      .slice(3)
+      .filter((arg) => arg !== "--project-workflow" && arg !== "--shaders"),
     project,
   ];
   const child = spawn(executable, args, {

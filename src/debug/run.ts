@@ -12,13 +12,14 @@ interface EntryIndex {
   schema: number;
   pack: string;
   version: string;
-  functions: Record<string, { name: string; entry: boolean }>;
+  entrypoints: Record<string, string>;
 }
 interface TestCase {
   id: string;
   disabled?: string | null;
   before: string[];
   function: string;
+  worldFixtures?: unknown[];
 }
 
 async function runProcess(
@@ -77,16 +78,14 @@ async function load<T>(file: string): Promise<T> {
 }
 
 function resolveEntry(index: EntryIndex, id: string) {
-  const entries = Object.entries(index.functions).filter(
-    ([key, entry]) =>
-      entry.entry &&
-      (key === id || key.split(":")[0] + ":" + entry.name === id),
-  );
-  if (entries.length !== 1)
+  const entry = Object.hasOwn(index.entrypoints, id)
+    ? index.entrypoints[id]
+    : undefined;
+  if (!entry)
     throw new Error(
-      "Expected one top-level function without parameters for " + id,
+      "This build does not expose an @Run function named " + id + ".",
     );
-  return entries[0][0];
+  return entry;
 }
 
 async function exists(file: string) {
@@ -172,6 +171,7 @@ export async function executeEntry(
   const code = await compiler(tests ? "Test " + id : "Build " + id, args);
   if (code === undefined || (code !== 0 && !tests)) return false;
   let sequence: string[];
+  let fixtures: unknown[] = [];
   const indexRoot = tests
     ? path.join(testDirectory, "compiled")
     : model.targetPath;
@@ -184,7 +184,7 @@ export async function executeEntry(
     ? path.join(indexRoot, "preview", "mcfpp.render.json")
     : path.join(indexRoot, "mcfpp.run.json");
   const index = await load<EntryIndex>(file);
-  if (index.schema !== 1)
+  if (index.schema !== 2)
     throw new Error("Unsupported MCFPP entry metadata in " + file);
   if (tests) {
     const discovery = await load<{ tests: TestCase[] }>(
@@ -199,6 +199,9 @@ export async function executeEntry(
       return false;
     }
     sequence = [...selected.before, selected.function];
+    fixtures = selected.worldFixtures ?? [
+      { players: [{ name: "MCFPPTest", position: [0, 64, 0] }] },
+    ];
   } else sequence = [resolveEntry(index, id)];
 
   const java =
@@ -213,11 +216,15 @@ export async function executeEntry(
     "-jar",
     runtime.jar,
   ];
-  const wrapper = sequence.flatMap((entry) => [
-    "data modify storage mcfpp:system stack_frame prepend value {}",
-    "function " + entry,
-    "data remove storage mcfpp:system stack_frame[0]",
-  ]);
+  const wrapper = sequence.flatMap((entry) =>
+    tests
+      ? [
+          "data modify storage mcfpp:system stack_frame prepend value {}",
+          "function " + entry,
+          "data remove storage mcfpp:system stack_frame[0]",
+        ]
+      : ["function " + entry],
+  );
   const tempRoot = path.resolve(os.tmpdir());
   const session = await fs.mkdtemp(path.join(tempRoot, "mcfpp-viewport-"));
   try {
@@ -268,7 +275,6 @@ export async function executeEntry(
     await fs.mkdir(path.dirname(filename), { recursive: true });
     if (tests)
       wrapper.unshift(
-        "tp MCFPPTest 0 64 0",
         "scoreboard objectives add mcfpp_test dummy",
         "scoreboard players set #failures mcfpp_test 0",
       );
@@ -288,6 +294,13 @@ export async function executeEntry(
       "--export-directory",
       exportsPath,
     ];
+    if (fixtures.length) options.push("--autoplay");
+    if (fixtures.length > 1) options.push("--camera-player", "MCFPPTest");
+    for (const [position, fixture] of fixtures.entries()) {
+      const fixturePath = path.join(session, `world-${position}.json`);
+      await fs.writeFile(fixturePath, JSON.stringify(fixture));
+      options.push("--world-fixture", fixturePath);
+    }
     const previewResources = path.join(
       path.dirname(index.pack),
       model.name + "-resources",
@@ -313,8 +326,12 @@ export async function executeEntry(
     const assets = settings.get<string>("render.minecraftAssets")?.trim();
     if (assets)
       options.push("--minecraft-assets", path.resolve(root.fsPath, assets));
-    for (const extra of settings.get<string[]>("render.resourcePacks", [])) {
-      options.push("--resource-pack", path.resolve(root.fsPath, extra));
+    for (const packPath of settings.get<string[]>("render.resourcePacks", [])) {
+      if (packPath.trim())
+        options.push(
+          "--resource-pack",
+          path.resolve(root.fsPath, packPath.trim()),
+        );
     }
     const renderCode = await runProcess(
       root,

@@ -1,0 +1,25 @@
+{
+  "scopeName": "source.glsl.mcfpp",
+  "patterns": [
+    { "name": "comment.line.double-slash.glsl", "match": "//.*$" },
+    { "name": "comment.block.glsl", "begin": "/\\*", "end": "\\*/" },
+    {
+      "name": "meta.preprocessor.glsl",
+      "begin": "^[ \\t]*(#\\s*\\w+)",
+      "beginCaptures": { "1": { "name": "keyword.control.directive.glsl" } },
+      "end": "(?<!\\\\)$",
+      "patterns": [
+        { "name": "string.quoted.other.include.glsl", "match": "<[a-z0-9_.:/-]+>" },
+        { "name": "string.quoted.double.glsl", "match": "\"[^\"\\n]*\"" },
+        { "name": "comment.line.double-slash.glsl", "match": "//.*$" }
+      ]
+    },
+    { "name": "storage.type.glsl", "match": "\\b(?:void|bool|uint|int|float|double|[biud]?vec[234]|d?mat[234](?:x[234])?|[iu]?(?:sampler|image)[A-Za-z0-9]+|atomic_uint)\\b" },
+    { "name": "storage.modifier.glsl", "match": "\\b(?:uniform|in|out|inout|layout|flat|smooth|buffer|const|centroid|noperspective|readonly|writeonly|highp|mediump|lowp)\\b" },
+    { "name": "keyword.control.glsl", "match": "\\b(?:if|else|for|while|do|switch|case|default|return|break|continue|discard|struct|precision)\\b" },
+    { "name": "constant.language.glsl", "match": "\\b(?:true|false)\\b" },
+    { "name": "constant.numeric.glsl", "match": "(?<!\\w)(?:0[xX][a-fA-F0-9]+[uU]?|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?(?:lf|LF|[fFuU])?)(?!\\w)" },
+    { "name": "variable.language.glsl", "match": "\\bgl_[A-Za-z0-9_]+\\b" },
+    { "name": "entity.name.function.glsl", "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()" }
+  ]
+}

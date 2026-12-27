@@ -4,6 +4,7 @@ export interface LintFinding {
   severity: "error" | "warning";
   start: number;
   end: number;
+  fix?: { start: number; end: number; text: string };
 }
 export function lintDocument(
   source: string,

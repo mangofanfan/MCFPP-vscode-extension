@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { resolveSandbox } from "../debug/runtime";
 import { findProjectRoot, findProjects, waitForModel } from "../projectModel";
 import { CompilerProcess, resolveCompiler } from "../projectRuntime";
+import { processTerminal } from "./processTerminal";
 
 export const taskTitles = {
   build: "Build",
@@ -104,7 +105,7 @@ export class McfppTaskProvider implements vscode.TaskProvider {
       }
     }
     const deployment =
-      name === "build" &&
+      (name === "build" || name === "dumpIr") &&
       vscode.workspace
         .getConfiguration("mcfpp", root)
         .get<string>("deploy.directory")
@@ -119,6 +120,10 @@ export class McfppTaskProvider implements vscode.TaskProvider {
       command = process.execPath;
       env.ELECTRON_RUN_AS_NODE = "1";
     }
+    const execution =
+      checking || deployment
+        ? processTerminal(command, args, root.fsPath, env)
+        : new vscode.ProcessExecution(command, args, { cwd: root.fsPath, env });
     const task = new vscode.Task(
       def,
       folder,
@@ -127,7 +132,7 @@ export class McfppTaskProvider implements vscode.TaskProvider {
           ? taskTitles[name]
           : relative + ": " + taskTitles[name]),
       "mcfpp",
-      new vscode.ProcessExecution(command, args, { cwd: root.fsPath, env }),
+      execution,
       checking ? "$mcfpp-check" : [],
     );
     if (name === "build") task.group = vscode.TaskGroup.Build;

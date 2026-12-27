@@ -20,13 +20,13 @@ import top.mcfpp.lsp.*;
 
 /** Adds compiler resource queries to the same LSP process and symbol index used by the editor. */
 public final class McfppVscodeServer {
-    private final MCFPPLanguageServer server = new MCFPPLanguageServer();
+    private final MCFPPLanguageServer server = new MCFPPLanguageServer(true);
     private static final Pattern SECTION = Pattern.compile("^\\s*\\[([^]]+)]\\s*(?:#.*)?$");
     private static final Pattern ENTRY = Pattern.compile("^\\s*[\"']([^\"']*)[\"']\\s*=\\s*[\"']([^\"']*)[\"']");
     private static final Range ORIGIN = new Range(new Position(0, 0), new Position(0, 0));
     public static void main(String[] args) throws Exception {
         var extra = new McfppVscodeServer();
-        var launcher = new Launcher.Builder<LanguageClient>().setLocalServices(List.of(extra.server, extra))
+        var launcher = new Launcher.Builder<LanguageClient>().setLocalServices(List.of(extra.server, extra, new ShaderRequests()))
                 .setClassLoader(LanguageClient.class.getClassLoader()).setRemoteInterface(LanguageClient.class)
                 .setInput(System.in).setOutput(System.out).create();
         extra.server.connect(launcher.getRemoteProxy());
@@ -83,6 +83,12 @@ public final class McfppVscodeServer {
         return CompletableFuture.completedFuture(null);
     }
     public record SourceText(String uri, String text) {}
+    public record SourceDocument(String uri) {}
+    @JsonRequest("mcfpp/runnables")
+    public CompletableFuture<List<MCFPPRunnable>> runnables(SourceDocument document) {
+        return server.getMCFPPTextDocumentService().runnables(document.uri());
+    }
+
     @JsonRequest("mcfpp/inactiveRanges")
     public CompletableFuture<List<VersionPreprocessor.InactiveRange>> inactiveRanges(SourceText source) {
         return CompletableFuture.supplyAsync(() -> {
@@ -167,9 +173,12 @@ public final class McfppVscodeServer {
         }
     }
     @JsonRequest("mcfpp/resourceCallbacks")
-    public CompletableFuture<List<Target>> callbacks(Resources resources) {
+    public CompletableFuture<List<Target>> callbacks(CallbackQuery resources) {
         Path source = Path.of(resources.source());
-        return server.getMCFPPTextDocumentService().workspaceSymbolsAsync("").thenApply(symbols -> {
+        var documentService = server.getMCFPPTextDocumentService();
+        var symbolsRequest = resources.document() == null ? documentService.workspaceSymbolsAsync("")
+                : documentService.workspaceSymbolsForDocument(resources.document());
+        return symbolsRequest.thenApply(symbols -> {
             var targets = new ArrayList<Target>();
             for (var symbol : symbols) {
                 if (symbol.getKind() != SymbolKind.Function || !symbol.getTopLevel() || symbol.isStdlib()
@@ -190,6 +199,7 @@ public final class McfppVscodeServer {
             return targets;
         });
     }
+    public record CallbackQuery(String source, String namespace, Map<String, String> entrypoints, String document) {}
     private static void add(List<Target> targets, Key key, MCFPPSymbol symbol, boolean generated) {
         targets.add(new Target(key, symbol.getUri(), symbol.getSelectionRange(), generated, false));
     }
