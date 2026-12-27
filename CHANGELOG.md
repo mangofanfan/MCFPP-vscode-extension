@@ -4,6 +4,15 @@ All notable changes to the "mcfpp-vscode-extension" extension will be documented
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.6.2]
+
+- 合并 [#2](https://github.com/mangofanfan/MCFPP-vscode-extension/pull/2)（@Alumopper）
+
+## [0.6.1]
+
+- 在编辑器工具栏添加工具链版本 Tooltip。
+  - 版本系扩展构建打包时获取。
+
 ## [0.6.0]
 
 - 在 @Alumopper 的帮助（重构）下，尽快适配了 MCFPP 0.1.0 并与 JetBrains IDEA 插件实现功能对齐
